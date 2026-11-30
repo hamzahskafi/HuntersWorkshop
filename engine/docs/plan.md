@@ -757,6 +757,55 @@ found.
 | A small-card run: `BB_VRAM_TEST_BUDGET_MB=3500` with the VRAM manager on (its rules predate the memory model) | Plan step 3 (0.4.5 beta 16's test) | The 0.4.6 release; left for now (the tester, 2026-11-28) |
 | The VRAM manager's unbinds wait only for the work that used the evicted blocks (a last-use tick per block) | Plan step 3 | With the small-card run; built only if it shows bind waits |
 
+### From the 0.4.6 design audit (2026-11-28)
+
+An independent read-only audit of the released code ([design-audit-0.4.6.md](design-audit-0.4.6.md), its review notes at the top). One row per gap it found, by its id there, and its challenges to rows above. Severity: A a player feels it or data is at risk; B performance, fidelity or robustness on common hardware; C small or latent; D housekeeping. The schedule column names the step of the audit's path (its section 7) that takes the gap; nothing here is planned until the owner chooses.
+
+| Item | Where it was raised | Where it is scheduled |
+|---|---|---|
+| **S1** Shaders compile in play for everyone but the catalog's author (severity A). Review: the "682 of 13,277" ratio compares distinct programs with one minute's create calls; the coverage point stands. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S1 | Path step 4 (pairing-independent shaders, prebuilt parts; starts with a week in the shader lab) |
+| **S2** Three clocks, none of them the display's (severity A (hardware-dependent)). A model (`design-audit-0.4.6/fifo_sim.py`), not a measurement. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S2 | Path step 1 (the frame scheduler; needs step 0's present-time lines first) |
+| **S3** No latency or present-time measurement at all (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S3 | Path step 0 |
+| **S4** The minute report makes the worst frame of the minute (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S4 | Path step 0 |
+| **S5** Uncapped burns a third of a core on a signal nobody reads (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S5 | Path step 0 |
+| **S6** Discrete presets only (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S6 | Path step 1 (any cap, Match display: a settings change, discussed with the owner first) |
+| **S7** Audio is pushed on a timer, not pulled by the device (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S7 | Open (not on the audit's path) |
+| **S8** Pad state can be up to 2 ms old (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S8 | Open (not on the audit's path) |
+| **S9** A game thread can stall on an engine lock inside the fault handler (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S9 | Path step 3 |
+| **P1** One serial thread sets the frame rate where draws are many (severity A on 6-core CPUs, B on the tester's). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P1 | Path step 5 (parallel translation, after step 4 and the replay test) |
+| **P2** The engine uses more CPU than the game (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P2 | Path step 5 |
+| **P3** The game's occlusion culling is off by default (severity B (to measure)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P3 | Path step 0 (one run with occlusion on) |
+| **P4** Every draw is decoded up to four times and recorded three times (severity B (the cause of P1, P2)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P4 | Path step 5 |
+| **P5** Descriptor work per draw is most of the limiting thread (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P5 | Path step 4, then 5 |
+| **P6** No `-march`; PGO unrecorded (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P6 | Path step 0 |
+| **P7** Shared counters on the mutex path (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P7 | Path step 0 |
+| **P8** Two full-screen passes to present (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P8 | Path step 6 |
+| **P9** Render passes begun again 32 to 40 times a frame (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P9 | Open (not on the audit's path) |
+| **F1** Above or below 1080p the upscaler runs after tone mapping (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F1 | Path step 6 |
+| **F2** Auto preset picks Quality (960p inside) at 1440p (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F2 | Path step 6 |
+| **F3** HDR is estimated from the 8-bit frame (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F3 | Path step 6 (needs HDR hardware) |
+| **F4** Object motion, UI, shadows and frame boundaries are guessed from the command stream (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F4 | Path step 7 (detectors replaced by hooks as each becomes available) |
+| **F5** SDR output is 8 bits end to end (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F5 | Open, with step 6 |
+| **R1** Quitting can cut a save in half (severity A (rare, severe)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R1 | Path step 0 (exit waits for the save), then step 2 (saves as transactions) |
+| **R2** Correctness on recent Intel CPUs depends on a patch list as long as any game thread can fault (severity B (latent)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R2 | Path step 3 (no game thread faults: the red-zone list becomes documentation) |
+| **R3** Safe mode is a second engine (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R3 | Path step 2 (safe mode as a subset) |
+| **R4** Released on one GPU (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R4 | Path step 3 (the small-card and NVIDIA runs) |
+| **R5** The frame-overlap leak guard does not run on Windows (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R5 | Open (not on the audit's path) |
+| **R6** Resource tables are read by generated x86 code with an exception handler as the safety net (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R6 | Open (not on the audit's path) |
+| **R7** An uncaught C++ exception on a compile thread ends the game (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R7 | Open (not on the audit's path) |
+| **R8** The hitch reporter turns a 26 ms hitch into 250 to 520 ms (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R8 | Open (not on the audit's path) |
+| **X1** 323 distinct `BB_` switches (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X1 | Path step 7 (each release) |
+| **X2** Legacy twins still shipped: (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X2 | Path step 7 |
+| **X3** Stale comments on live behaviour: (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X3 | Path step 0 |
+| **X4** Diagnostics in the hot path (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X4 | Path step 7 |
+| **X5** No picture regression test (severity B for what follows). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X5 | Before path step 5 (a capture-and-replay picture test) |
+| **The audit's challenge:** The "no parts rework" verdict: with shaders reading textures by index and buffers by address, a stage's part no longer depends on its partner; the pairing and render state would cost a link (0.0 ms measured), a new variant about half of today's stall | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.1 | Path step 4's lab week decides it |
+| **The audit's challenge:** "Nothing during play can know a pairing before its draw": pairing-independent parts make knowing it unnecessary | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.2 | With path step 4 |
+| **The audit's challenge:** "Stage B on two threads" as the CPU plan: it lengthens the chain; translate the game's command buffers in parallel instead (about 70 a frame, their start states already derived, 84% of draws prepared correctly) | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.3 | Path step 5 replaces the row "The CPU (step 4): stage B on two threads" |
+| **The audit's challenge:** The minute report's hitch, "dropped": the largest regular spike in the release logs | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.4 | Path step 0 (S4) |
+| **The audit's challenge:** Occlusion as a closed question: switched off on Lantern 0.9.37's pop-in report, never measured at today's frame rates | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.5 | Path step 0 (P3) |
+| **The audit's challenge:** "Decide the GX-direct path by profiling the command stream's replay": the profile exists; the choice is serial stateful against parallel stateless translation, with PM4 kept as the wire format | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.7 | With path step 5 |
+
 ### Candidates the logs decide
 
 | Item | From | Scheduled |
