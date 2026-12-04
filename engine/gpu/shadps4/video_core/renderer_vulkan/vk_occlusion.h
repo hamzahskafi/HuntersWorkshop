@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// bbport: real occlusion query results (BB_OCCLUSION, default on; 0: the old fake counts).
+// bbport: real occlusion query results for the game's own occlusion culling (BB_OCCLUSION=1).
+// Off by default since 0.4.4 beta 28: every query reads "visible" and the PC draws everything the
+// game asks for. The culling is the PS4 game's way of saving its GPU work; the PC does not need
+// it, and its results reach the game a frame or more late, so objects and floors popped in late
+// or flickered with it on.
 //
 // The design follows droogie/bbhost commit b68ed17 ("occlusion: the game's own GPU occlusion
 // culling works", Kyoskii, after KyoPS4x #217-#220), adapted to this renderer: there the GPU
@@ -66,7 +70,8 @@ class Scheduler;
 
 class Occlusion {
 public:
-    /// BB_OCCLUSION (default on). Off: the fake counts and SET_PREDICATION ignored, as before.
+    /// BB_OCCLUSION=1 (off by default, see the top of this file). Off: every query reads visible
+    /// and SET_PREDICATION is ignored.
     static bool Wanted();
 
     /// Null when the device cannot do it (no host query reset, no query pool): the fake then.

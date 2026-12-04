@@ -870,7 +870,7 @@ private:
     std::unique_ptr<ConstantRing> constant_ring;
     /// Submissions (prepared draws) kept alive until stage B reaches the position.
     std::deque<std::pair<u64, std::shared_ptr<const void>>> pipe_keepalive;
-    /// bbport: real occlusion query results (vk_occlusion.h); null with BB_OCCLUSION=0. Before
+    /// bbport: real occlusion query results (vk_occlusion.h); null unless BB_OCCLUSION=1. Before
     /// the draw pipe: its thread (which runs the dumps) stops first.
     std::unique_ptr<Occlusion> occlusion;
     std::unique_ptr<DrawPipe> draw_pipe;

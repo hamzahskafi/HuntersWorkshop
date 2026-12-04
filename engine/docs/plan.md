@@ -774,7 +774,7 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 | **S9** A game thread can stall on an engine lock inside the fault handler (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S9 | Path step 3 |
 | **P1** One serial thread sets the frame rate where draws are many (severity A on 6-core CPUs, B on the tester's). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P1 | Path step 5 (parallel translation, after step 4 and the replay test) |
 | **P2** The engine uses more CPU than the game (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P2 | Path step 5 |
-| **P3** The game's occlusion culling is off by default (severity B (to measure)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P3 | Path step 0 (one run with occlusion on) |
+| **P3** The game's occlusion culling is off by default (severity B (to measure)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P3 | Decided (the owner, 2026-12-04): stays off. It is the PS4 game's own culling, which the PC does not need, and it made objects pop in late; the comments now say so (`vk_occlusion.h`, `vk_rasterizer.h`) |
 | **P4** Every draw is decoded up to four times and recorded three times (severity B (the cause of P1, P2)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P4 | Path step 5 |
 | **P5** Descriptor work per draw is most of the limiting thread (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P5 | Path step 4, then 5 |
 | **P6** No `-march`; PGO unrecorded (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P6 | Path step 0 |
@@ -786,7 +786,7 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 | **F3** HDR is estimated from the 8-bit frame (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F3 | Path step 6 (needs HDR hardware) |
 | **F4** Object motion, UI, shadows and frame boundaries are guessed from the command stream (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F4 | Path step 7 (detectors replaced by hooks as each becomes available) |
 | **F5** SDR output is 8 bits end to end (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F5 | Open, with step 6 |
-| **R1** Quitting can cut a save in half (severity A (rare, severe)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R1 | Path step 0 (exit waits for the save), then step 2 (saves as transactions) |
+| **R1** Quitting can cut a save in half (severity A (rare, severe)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R1 | Not wanted (the owner, 2026-12-04: no save wait on quitting); the save-transaction half of path step 2 to be asked before it is planned |
 | **R2** Correctness on recent Intel CPUs depends on a patch list as long as any game thread can fault (severity B (latent)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R2 | Path step 3 (no game thread faults: the red-zone list becomes documentation) |
 | **R3** Safe mode is a second engine (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R3 | Path step 2 (safe mode as a subset) |
 | **R4** Released on one GPU (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R4 | Path step 3 (the small-card and NVIDIA runs) |
@@ -796,14 +796,14 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 | **R8** The hitch reporter turns a 26 ms hitch into 250 to 520 ms (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R8 | Open (not on the audit's path) |
 | **X1** 323 distinct `BB_` switches (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X1 | Path step 7 (each release) |
 | **X2** Legacy twins still shipped: (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X2 | Path step 7 |
-| **X3** Stale comments on live behaviour: (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X3 | Path step 0 |
+| **X3** Stale comments on live behaviour: (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X3 | The occlusion comments fixed (2026-12-04); `engine-map.md`'s snapshot stays as dated |
 | **X4** Diagnostics in the hot path (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X4 | Path step 7 |
 | **X5** No picture regression test (severity B for what follows). | [design-audit-0.4.6.md](design-audit-0.4.6.md), X5 | Before path step 5 (a capture-and-replay picture test) |
 | **The audit's challenge:** The "no parts rework" verdict: with shaders reading textures by index and buffers by address, a stage's part no longer depends on its partner; the pairing and render state would cost a link (0.0 ms measured), a new variant about half of today's stall | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.1 | Path step 4's lab week decides it |
 | **The audit's challenge:** "Nothing during play can know a pairing before its draw": pairing-independent parts make knowing it unnecessary | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.2 | With path step 4 |
 | **The audit's challenge:** "Stage B on two threads" as the CPU plan: it lengthens the chain; translate the game's command buffers in parallel instead (about 70 a frame, their start states already derived, 84% of draws prepared correctly) | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.3 | Path step 5 replaces the row "The CPU (step 4): stage B on two threads" |
 | **The audit's challenge:** The minute report's hitch, "dropped": the largest regular spike in the release logs | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.4 | Path step 0 (S4) |
-| **The audit's challenge:** Occlusion as a closed question: switched off on Lantern 0.9.37's pop-in report, never measured at today's frame rates | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.5 | Path step 0 (P3) |
+| **The audit's challenge:** Occlusion as a closed question: switched off on Lantern 0.9.37's pop-in report, never measured at today's frame rates | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.5 | Closed by the owner (2026-12-04): off, as P3 |
 | **The audit's challenge:** "Decide the GX-direct path by profiling the command stream's replay": the profile exists; the choice is serial stateful against parallel stateless translation, with PM4 kept as the wire format | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.7 | With path step 5 |
 
 ### Candidates the logs decide
