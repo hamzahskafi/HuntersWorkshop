@@ -22,6 +22,8 @@ features are in [archive/](archive/README.md) (was `history/`).
   0.4.6 code (2026-11-28): the engine as it is, 36 gaps, the perfect engine and a seven-step path to
   it; review notes at its top, its working files in [design-audit-0.4.6/](design-audit-0.4.6/). Its
   gaps are rows in plan.md's register.
+- [release-page-0.4.6.md](release-page-0.4.6.md): the GitHub release page's text for 0.4.6, its files
+  and their checksums.
 - [performance.md](performance.md): what the 0.4.4 logs show about smoothness and frame rate: the
   VRAM cleanup's long frames, where the GPU's frame goes, and what each costly item is.
 - [changelog.md](changelog.md): every change since Hunter's Workshop began, with its measurements and

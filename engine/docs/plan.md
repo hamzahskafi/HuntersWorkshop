@@ -1,17 +1,12 @@
 # Hunter's Workshop: the plan
 
-What comes next, the rules and decisions it works under, and every open item. Updated 2026-11-09.
+What comes next, the rules and decisions it works under, and every open item. Updated 2026-12-04.
 
-- **Where it stands (2026-11-24):** 0.4.6 is in beta: the memory model release
-  ([memory-model.md](memory-model.md)). Betas 1 to 13 moved the engine's caches onto the game's own
-  calls (images owned by the game's textures, surfaces never read from memory, the game's buffers
-  watched by their calls); beta 14 (engine ids 100-101) is The Hunter's Dream's online update;
-  beta 15 (102) moved work into the loading screen, its first runs read on 2026-11-24. Two of the
-  five rules 0.4.6 is to end with are not met yet (textures still watched by page protection where
-  their calls already tell; shaders translated at a draw on the GPU thread): betas 16 and 17, then
-  the release candidate. [The track to the release](#the-track-to-the-046-release) below is the
-  order of work. 0.4.5 was released on 2026-11-07 (`a6b34b8`, engine id 84); 0.4.4 on 2026-11-03
-  (`cbec5a2`, engine id 64).
+- **Where it stands (2026-12-04):** 0.4.6 is released (`f380068` on `main`, engine id
+  `hunters-workshop-146`). The next work is agreed and waits for the owner's start: see
+  [Now: after 0.4.6](#now-after-046-status-2026-12-04) just below for the status, the working
+  agreement, the agreed and proposed work, and what waits on the owner. 0.4.5 was released on
+  2026-11-07 (`a6b34b8`, engine id 84); 0.4.4 on 2026-11-03 (`cbec5a2`, engine id 64).
 - **Where the work goes:** the branch `claude/awesome-gates-cjba5e`.
 - **How nothing gets lost:** every open item, whatever its size or source, is a row of
   [the register](#the-register-every-open-item) below, with where it is scheduled. See the ground
@@ -30,6 +25,91 @@ The other documents:
 - [archive/](archive/README.md): finished plans and closed investigations. The plan that led to
   0.4.4 is [archive/plan-0.4.4.md](archive/plan-0.4.4.md); the one to 0.4.5 and 0.4.6 beta 7,
   [archive/plan-0.4.5.md](archive/plan-0.4.5.md).
+
+## Now: after 0.4.6 (status 2026-12-04)
+
+The one place that says where things stand between sessions. Read it first; update it whenever
+something here changes.
+
+**Where things stand**
+- **0.4.6 is released from `main`** at `f380068`, squash-merged from pull request
+  hamzahskafi/HuntersWorkshop#17 on 2026-11-28. Engine id `hunters-workshop-146`, GPU cache identity
+  `0b85032af81d0468`, version 0.4.6 in the three launcher projects. Measured against Lantern 0.9.37
+  on the same PC: +33%, +26% and about +15% at the three test spots (the register row "Lantern
+  0.9.37 against Hunter's Workshop").
+- **The release package is built** (MinGW with LTO, from `f380068`), and its three files are with
+  the owner. **The GitHub release** (tag `v0.4.6`) is the owner's to publish:
+  [release-page-0.4.6.md](release-page-0.4.6.md) holds its text, its files and their SHA-256s.
+- **The branch** `claude/awesome-gates-cjba5e` is `main` plus the documents written since. Its
+  history still has 0.4.5's and 0.4.6's commits one by one, where `main` has each as one squashed
+  commit. So the next pull request shows a conflict: check that `main`'s tree equals an earlier
+  commit of the branch, merge `main` into the branch with `-s ours`, then squash-merge (as for
+  0.4.6). Restarting the branch from `main` needs a force push, which this environment refused
+  (2026-11-28).
+- **Nothing is being built.** The owner starts the next work (2026-12-04: "I'll let you know when
+  we can start").
+
+**How the work runs**
+- **The owner is also the tester:** they play, send logs and decide. Claude analyses, designs and
+  builds, then commits and pushes to `claude/awesome-gates-cjba5e`. Nothing reaches `main` except
+  through a pull request the owner asks for.
+- **The builder session** (`session_01Naufm4JX2C8jBtzj6BYGmq`) builds the Windows packages (MinGW,
+  LTO), runs the Wine tests and reviews diffs. It is told each build's engine id and GPU cache
+  identity. It does not push: the one exception was the catalog commit `5f66d75`, with the owner's
+  approval.
+- **Engine ids:** each test build gets its own (`Updater.cs`'s `EngineId`), unless the owner says
+  to keep it.
+- **Windows builds only;** Linux waits until Windows is done.
+- **Settings, launcher pages and in-game texts** are proposed to the owner before they are built.
+- **Switches:** players set them in Extra variables, never as Windows environment variables.
+- **No game files** in the repository; the shipped shader catalog holds no game code.
+- **Every finding becomes a register row** (the ground rule "Nothing is dropped silently").
+
+**Agreed, waiting for the owner's start**
+1. **0.4.7, the design audit's quick fixes** (its step 0, without what the owner declined):
+   - S4: the minute report off the presenting thread;
+   - S5: no 480 Hz tick spin when uncapped and nothing uses the ticks;
+   - P7: the game's lock counters made per-thread or removed;
+   - S3: present-time and input-to-present lines in the frame statistics. Path step 1 is judged
+     on these.
+   Waiting on the owner: whether to measure P6 (`-march=x86-64-v3`, which would drop CPUs older
+   than 2013 Intel and 2017 AMD), as a separate test build only. Declined (2026-12-04): R1's save
+   wait on quitting. Done (`58562b8`): the occlusion comments. Occlusion stays off.
+2. **The shader lab week** (the audit's step 4, first half; agreed 2026-12-04). In the shader lab
+   only: count the variants left when shaders read textures by index and buffers by address, and
+   whether the hot shaders get slower. This decides whether step 4 is built.
+3. **Saves as transactions** (the audit's step 2, first half; agreed 2026-12-04): a save
+   interrupted by a crash or a kill can't be left half-written (a shadow copy at mount, a commit
+   by rename at unmount, three generations kept). Measure how often the game mounts its saves
+   first.
+
+**Proposed, each needing the owner's OK to start** (the audit's section 7):
+- **Step 1, one frame clock that follows the display.** After 0.4.7's present-time numbers. Its
+  caps (any number, Match display) are a settings change, to be agreed first.
+- **Step 2's other half: safe mode as a subset of the normal engine** (mods, the upscaler and
+  experimental options off), not 29 switches back to older paths. What it turns off is to be
+  agreed.
+- **Step 3: finish the memory model, and budgets for small cards.** Needs the 8 GB and NVIDIA
+  runs.
+- **Step 4: shaders built ahead.** 4-8 weeks, if the lab week says go.
+- **Step 5: the game's command buffers translated in parallel.** After step 4 and a picture
+  replay test (X5).
+- **Step 6: the picture at 1440p and 4K, and HDR from the scene.** Needs that hardware to test.
+- **Step 7: old paths and switches removed,** a little each release.
+
+**Waiting on the owner**
+- Publishing the GitHub release ([release-page-0.4.6.md](release-page-0.4.6.md)).
+- Auditing [release-notes-0.4.6.md](release-notes-0.4.6.md) (the owner, 2026-11-28: "link me to
+  those notes later on, I'd like to audit"). A known gap: it never mentions the OptiScaler rework
+  (engine ids 126-128).
+- The grab test: the same grab at 60 and at 30 FPS (the register row "The hunter left facing
+  backwards after a grab").
+- When convenient: the 8 GB and NVIDIA runs.
+
+**Other open items** (all in the register): the draw-recording thread as the limit in heavy scenes
+(P1, path step 5); OptiScaler and d4r's one-second first frame; V-Sync's text when AMD's driver lacks
+the mode chosen; the shader records' run-dependent bytes; the catalog's coverage (S1, and the
+owner's caches merged as they grow).
 
 ## Ground rules
 
@@ -93,7 +173,7 @@ The decisions that still stand. How each was reached is in [archive/plan-0.4.4.m
 | The game's GX calls straight to the host GPU | Not planned. Decided after 0.4.6 by profiling how much frame time replaying the command stream takes; done only if that share is worth it, and then one part at a time ([memory-model.md](memory-model.md), "After 0.4.6"). |
 | Test PC | RX 9070 XT since 2026-11-10 (RTX 3070 Ti before), i5-14600KF, 60 Hz display (the 480 Hz vblank in beta 15's logs is the Uncapped preset, which the tester uses for the heavy test scene); Windows HDR is off. HDR-output items are checked in the code, not in the tester's runs. |
 
-## Now: 0.4.6, the memory model release
+## 0.4.6, the memory model release (released 2026-11-28)
 
 The detail of every beta (its parts, switches, test runs and what it must show) is in
 [memory-model.md](memory-model.md). The numbers after beta 8 may shift with what each log shows;
@@ -763,7 +843,7 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 
 | Item | Where it was raised | Where it is scheduled |
 |---|---|---|
-| **S1** Shaders compile in play for everyone but the catalog's author (severity A). Review: the "682 of 13,277" ratio compares distinct programs with one minute's create calls; the coverage point stands. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S1 | Path step 4 (pairing-independent shaders, prebuilt parts; starts with a week in the shader lab) |
+| **S1** Shaders compile in play for everyone but the catalog's author (severity A). Review: the "682 of 13,277" ratio compares distinct programs with one minute's create calls; the coverage point stands. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S1 | Path step 4. Its lab week agreed (the owner, 2026-12-04), waiting for the start |
 | **S2** Three clocks, none of them the display's (severity A (hardware-dependent)). A model (`design-audit-0.4.6/fifo_sim.py`), not a measurement. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S2 | Path step 1 (the frame scheduler; needs step 0's present-time lines first) |
 | **S3** No latency or present-time measurement at all (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S3 | Path step 0 |
 | **S4** The minute report makes the worst frame of the minute (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S4 | Path step 0 |
@@ -786,7 +866,7 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 | **F3** HDR is estimated from the 8-bit frame (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F3 | Path step 6 (needs HDR hardware) |
 | **F4** Object motion, UI, shadows and frame boundaries are guessed from the command stream (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F4 | Path step 7 (detectors replaced by hooks as each becomes available) |
 | **F5** SDR output is 8 bits end to end (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F5 | Open, with step 6 |
-| **R1** Quitting can cut a save in half (severity A (rare, severe)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R1 | Not wanted (the owner, 2026-12-04: no save wait on quitting); the save-transaction half of path step 2 to be asked before it is planned |
+| **R1** Quitting can cut a save in half (severity A (rare, severe)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R1 | The save wait on quitting: not wanted (the owner, 2026-12-04). Saves as transactions (path step 2's first half): agreed (2026-12-04), waiting for the owner's start |
 | **R2** Correctness on recent Intel CPUs depends on a patch list as long as any game thread can fault (severity B (latent)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R2 | Path step 3 (no game thread faults: the red-zone list becomes documentation) |
 | **R3** Safe mode is a second engine (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R3 | Path step 2 (safe mode as a subset) |
 | **R4** Released on one GPU (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), R4 | Path step 3 (the small-card and NVIDIA runs) |
