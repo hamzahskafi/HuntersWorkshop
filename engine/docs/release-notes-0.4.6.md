@@ -2,8 +2,8 @@
 
 What changed since 0.4.5, for the release page. 0.4.6 beta 1 holds what was tested as 0.4.5 betas 14
 to 19 (the VRAM and texture work); 0.4.5 itself shipped from beta 13. The engine work behind each line
-is in `docs/changelog.md` (under those 0.4.5 beta names), the findings in `docs/performance.md` and
-`docs/gpu-memory.md`, and what comes next in `docs/plan.md`.
+is in `docs/changelog.md` (under those 0.4.5 beta names), the findings in `docs/archive/performance.md` and
+`docs/archive/gpu-memory.md`, and what comes next in `docs/plan.md`.
 
 ## Measured: 0.4.5 against 0.4.6
 
@@ -29,7 +29,7 @@ Textures and the game's data each had their own rules for leaving VRAM, and both
 VRAM was half empty: textures 20 seconds after their last use (on every card up to about 10 GB),
 the game's data after 3 minutes. The tester's session with the game's data kept (2026-11-06, 60
 FPS, RTX 3070 Ti) had frames over 33 ms 3.4 times an hour against 9.3, and no write faults in play
-(performance.md). One manager decides for both (tested as 0.4.5 beta 14):
+(archive/performance.md). One manager decides for both (tested as 0.4.5 beta 14):
 
 - **With room in VRAM** (below 80% of what the driver gives the game, which already allows for other
   programs): nothing leaves for its age.

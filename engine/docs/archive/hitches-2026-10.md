@@ -3,12 +3,12 @@
 Kept for the record: the 40–120 ms hitches investigated on 2026-10-25 and 26 with hitch reports,
 the PC memory model measured on and off, and the leads kept for a smoothness phase. What came of
 it: the online summon's server lookup moved off the game's thread, and the PC memory model off by
-default from 0.4.0 beta 4, then removed in 0.4.4 beta 28 ([gpu-memory.md](../gpu-memory.md)). The
-smoothness work after 0.4.4: [performance.md](../performance.md) and [plan.md](../plan.md).
+default from 0.4.0 beta 4, then removed in 0.4.4 beta 28 ([gpu-memory.md](gpu-memory.md)). The
+smoothness work after 0.4.4: [performance.md](performance.md) and [plan.md](../plan.md).
 
 ## Earlier investigation: the 40–120 ms hitches (2026-10-25)
 
-Superseded by [performance.md](../performance.md) and [plan.md](../plan.md); kept for the record.
+Superseded by [performance.md](performance.md) and [plan.md](../plan.md); kept for the record.
 
 | Log | What it showed |
 |---|---|

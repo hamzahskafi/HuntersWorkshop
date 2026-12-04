@@ -3,13 +3,13 @@
 Released 2026-11-07, from beta 13.
 
 What changed since 0.4.4, for the release page. The engine work behind each line is in
-`docs/changelog.md`; the findings it rests on are in `docs/performance.md`, and what comes next is in
+`docs/changelog.md`; the findings it rests on are in `docs/archive/performance.md`, and what comes next is in
 `docs/plan.md`.
 
 ## Fewer GPU steps
 
 The GPU is the limit at the busiest spots, and not because of pixels: the frame has about 240 steps,
-and each costs about 5 µs however little it does (performance.md). 0.4.5 takes out steps that do
+and each costs about 5 µs however little it does (archive/performance.md). 0.4.5 takes out steps that do
 nothing on the PC or that the PC can do another way. The picture is the same.
 
 **Measured** (RTX 3070 Ti, DLAA, Model detail Highest; 0.4.4 and beta 12 in the same scenes, one

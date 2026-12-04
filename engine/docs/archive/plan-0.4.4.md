@@ -404,7 +404,7 @@ From the audit of 27c (four read-only audits, re-checked) and the tester's calls
   60 characters or fewer) where Classic cuts today's description mid-sentence or it says too little; a
   tooltip changed only where it is wrong or missing; "Default: …" added where the text doesn't say it;
   Off or None first in every list; no Lantern version references. Row by row:
-  [launcher-text-review.md](../launcher-text-review.md),
+  [launcher-text-review.md](launcher-text-review.md),
   with its style guide, every row's text today and the proposal beside it; made from the code by
   `launcher/windows/tests/text_review` (extract.py, render.py, the proposals in proposals.py), so the step
   makes it again from the launcher as it is then, checks every fact against the engine, and the tester

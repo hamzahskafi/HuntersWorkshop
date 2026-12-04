@@ -1,7 +1,7 @@
 # Engine documents
 
-What each document here is for. Checked against the code at 0.4.4 (2026-11-03); a document written
-for an older version says so at its top. Finished plans, closed investigations and removed
+What each document here is for. Cleaned up on 2026-12-04, after 0.4.6: what no longer describes the
+engine or the plan moved to the archive; a document written for an older version says so at its top. Finished plans, closed investigations and removed
 features are in [archive/](archive/README.md) (was `history/`).
 
 ## For players and testers
@@ -15,32 +15,35 @@ features are in [archive/](archive/README.md) (was `history/`).
 
 ## The plan, the log and the map
 
-- [plan.md](plan.md): what comes next (0.4.6, the memory model release, then the rest), the ground
-  rules, the decisions that stand, what waits on the tester, and the register: every open item with
-  where it is scheduled.
+- [plan.md](plan.md): where things stand and what comes next ("Now: after 0.4.6": read it first),
+  the ground rules, the decisions that stand, and the register: every open item with where it is
+  scheduled.
 - [design-audit-0.4.6.md](design-audit-0.4.6.md): an independent read-only audit of the released
   0.4.6 code (2026-11-28): the engine as it is, 36 gaps, the perfect engine and a seven-step path to
   it; review notes at its top, its working files in [design-audit-0.4.6/](design-audit-0.4.6/). Its
   gaps are rows in plan.md's register.
 - [release-page-0.4.6.md](release-page-0.4.6.md): the GitHub release page's text for 0.4.6, its files
   and their checksums.
-- [performance.md](performance.md): what the 0.4.4 logs show about smoothness and frame rate: the
-  VRAM cleanup's long frames, where the GPU's frame goes, and what each costly item is.
 - [changelog.md](changelog.md): every change since Hunter's Workshop began, with its measurements and
   credits, newest at the bottom.
 - [community-fixes.md](community-fixes.md): what the other Bloodborne PC projects fixed, vetted against
   Hunter's Workshop, and the reviews of bbport 0.7, Lantern 0.9.38 and 0.9.39, and bbhost.
-- [engine-map.md](engine-map.md): how the engine works (threads, a frame from the game's commands to
-  the screen, where the GPU and CPU time goes) and the reviewed optimization ideas, with the status of
-  each after 0.4.4 beta 21 at its top; the open ones are ordered in plan.md.
-- [launcher-text-review.md](launcher-text-review.md): every launcher row's title, line and tooltip, with
-  the texts proposed for 0.4.4's text pass (applied).
 
 ## How parts of the engine work
 
-- [parallel_gpu.md](parallel_gpu.md): the GPU command processing threads (the two-stage draw
-  pipeline, recording threads, copy threads) and how the game's fences are written.
-- [parallel-stageb.md](parallel-stageb.md): the draw recording thread and its lookahead thread.
+- **How the engine works as a whole:** [design-audit-0.4.6.md](design-audit-0.4.6.md), section 2 (the
+  engine as it is at 0.4.6). The older map, [archive/engine-map.md](archive/engine-map.md), describes 0.4.4 and keeps the
+  ids of the optimization ideas the register still uses (`renderer-7`, `mem-4`, ...).
+- [handoffs-and-placement.md](handoffs-and-placement.md): 0.4.6 beta 18: the threads' roles and
+  priorities, and the game's semaphores and locks rebuilt on a parking word.
+- [stage-a-cost.md](stage-a-cost.md): 0.4.6 beta 19: the GPU command thread's cost a draw, and what
+  was taken off it.
+- [chain-waits.md](chain-waits.md): 0.4.6 beta 20: the render chain no longer waiting on slower
+  threads (the role-aware lock, the lock-free submission queue).
+- [gpu-fences.md](gpu-fences.md): 0.4.6 beta 21: how the game's fences reach the GPU, the queue
+  that was tried and taken out, and the cuts at pass ends.
+- [parallel-stageb.md](parallel-stageb.md): the draw recording thread and its lookahead thread. Its plan
+  for stage B on two threads is challenged by the design audit (section 5.3), undecided.
 - [pipeline_compiles.md](pipeline_compiles.md): shader and pipeline compiles, the cache and the waits
   behind them.
 - [native_shader_compiler.md](native_shader_compiler.md): the shader translator's native paths
@@ -56,12 +59,9 @@ features are in [archive/](archive/README.md) (was `history/`).
 
 - [frame-rate-survey.md](frame-rate-survey.md): Kyo's 60 FPS++ entry by entry, and what the engine's
   frame-rate corrections do with each.
-- [high-fps-audit.md](high-fps-audit.md): what in the game still assumed 30 FPS, and what was done.
 
 ## GPU memory
 
 - [memory-model.md](memory-model.md): 0.4.6's memory model (the engine following the game's own
   calls, not its memory): the design, the research of 2026-11-08 (YEBIS in 1.09, bbhost, bbport,
   Lantern) and the roadmap beta by beta, with what each must show before the next.
-- [gpu-memory.md](gpu-memory.md): why frames were late while memory was moved, and what 0.4.4 did
-  about it (the GX region read in place, fences written when the GPU is done).

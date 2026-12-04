@@ -4,10 +4,10 @@ Stage B is the draw recording thread `bb:DrawRec` (`vk_draw_pipe.h`, `Rasterizer
 
 **Status at 0.4.4 beta 21.** Built: the lookahead thread (sections 4 to 6), on by default with 8 or
 more threads available to the process; no A/B of it at a CPU-bound spot is recorded yet
-(`engine-map.md`, `clean-3`). Not built: the split of stage B into two threads (approach B, the
+(`archive/engine-map.md`, `clean-3`). Not built: the split of stage B into two threads (approach B, the
 plan in section 7); stage B is one thread. The measurements below are from Lantern, before
 Hunter's Workshop. On the 0.4.4 tester (i5-14600KF, RTX 3070 Ti, beta 17) stage B took 1.85 us a
-packet and was 67% busy, and the GPU was the limit (`engine-map.md` 1.5).
+packet and was 67% busy, and the GPU was the limit (`archive/engine-map.md` 1.5).
 
 In heavy fights on the Ryzen 5 5600 / RTX 5060 it was the frame rate limit: 62-94 FPS,
 1300-1900 draws per frame, stage B busy 89-94%, ~5.3 us per packet, ~2500 packets per frame
@@ -19,7 +19,7 @@ that would really scale (an ownership split of stage B into two pipelined stages
 something I could make safe in this change.
 
 Evidence: `route\p9.log` and `route\p10.log` (played heavy-fight sessions with `BB_SECTIONS=1`,
-`BB_SAMPLE_THREADS=load`), `symprofile.py` on `bb-probe-p10.exe`, `docs/parallel_gpu.md` (the
+`BB_SAMPLE_THREADS=load`), `symprofile.py` on `bb-probe-p10.exe`, `docs/archive/parallel_gpu.md` (the
 earlier measurements of the texture binding helper and the two-stage pipeline), and the code.
 
 ## 1. What stage B does per packet today
@@ -59,7 +59,7 @@ in `perf-plan.md` (Lantern's; not in this repository), page re-protection (`bb:P
 stage B is flat (`symprofile.py`: `BindTextures` 4.8%, the spin in `DrawPipe::Run` 2.5%,
 `RunDrawPacket` 2.4%, `DrawRecord` 2.2%, `Image::GetBarriers` 1.7%, `BindBuffers` 1.7%, nothing
 else above 1.5%; ~21% in ntdll, mostly the sleeps, protects and waits the applied plan removes).
-The earlier `perf` profile with call graphs (`parallel_gpu.md`, "Second pass") said the same:
+The earlier `perf` profile with call graphs (`archive/parallel_gpu.md`, "Second pass") said the same:
 no function above ~5% self time, the cost is cache misses spread over the texture, buffer and
 barrier structures.
 
@@ -102,7 +102,7 @@ computations from the packet's own data: hashes, keys, the addresses of what wil
 Each worker would need the caches, the barrier tracker and the scheduler's producer side; none
 of them is thread-safe, and the barrier and upload decisions of draw N+1 depend on draw N. The
 closest experiment that exists is the texture binding helper (`BB_TEXTURE_HELPER=1`,
-`parallel_gpu.md`, "Texture binding on a helper thread"): the helper binds textures on the
+`archive/parallel_gpu.md`, "Texture binding on a helper thread"): the helper binds textures on the
 memoized path while stage B binds buffers, with a join before any image state changes. 68% of
 draws were bound in parallel and the frame rate did not move (85.9 vs 85.8 FPS): the helper's
 task took ~6200 cycles where the same work cost ~4600 on the GPU thread and the join waited
@@ -112,7 +112,7 @@ another core per draw costs about what it saves. Gain ~0, risk high. Rejected.
 
 ### B. Pipelining stage B into two owners (B1: decode, buffers, uploads, tasks; B2: textures, targets, barriers, recording)
 
-This is the design `parallel_gpu.md` ("What would scale", item 1) identifies as the one that
+This is the design `archive/parallel_gpu.md` ("What would scale", item 1) identifies as the one that
 scales: each thread owns its data for long stretches instead of handing per-draw results across.
 From the table above B2 would take textures (0.99), render state and begin rendering (0.45),
 dynamic state, descriptors, the draw command and the kick (~0.45): ~1.9 of 5.3 us; stage B1

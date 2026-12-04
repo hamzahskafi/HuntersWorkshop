@@ -164,4 +164,4 @@ needs converting. Addresses here are the patch lists' (the scanner prints VAs, 0
 ## Not visible to this survey
 
 These are only the list's entries and the 1/30 and 30.0 constants around them. A wait counted in
-frames with no float constant (docs/high-fps-audit.md) still ends sooner above 30.
+frames with no float constant (docs/archive/high-fps-audit.md) still ends sooner above 30.

@@ -1,8 +1,8 @@
 # Archive: documents kept for the record
 
-Nothing here describes the engine as it is. How it works now: [engine-map.md](../engine-map.md);
-every change and measurement since Hunter's Workshop began: [changelog.md](../changelog.md); what
-comes next: [plan.md](../plan.md). Links inside these files may point at files
+Nothing here describes the engine as it is. How it works now: [design-audit-0.4.6.md](../design-audit-0.4.6.md),
+section 2; every change and measurement since Hunter's Workshop began: [changelog.md](../changelog.md);
+what comes next: [plan.md](../plan.md). Links inside these files may point at files
 one folder up (`../`). (Called `docs/history/` until 0.4.4 beta 28.)
 
 ## From bbport
@@ -33,10 +33,10 @@ Oldest first:
   [motion_vectors.md](../motion_vectors.md) and [upscaler.md](../upscaler.md).
 - [CURRENT_STATUS_2026-09-29.md](CURRENT_STATUS_2026-09-29.md): a snapshot of the port and its
   upscaler (what is in the code, what ran, what was checked on screen), 2026-09-29; superseded by
-  later work, today [engine-map.md](../engine-map.md).
+  later work, today [design-audit-0.4.6.md](../design-audit-0.4.6.md), section 2.
 - [SESSION_2026-09-30.md](SESSION_2026-09-30.md): the report of the 2026-09-30 to 10-01 session (the
   two-stage GPU command pipeline, the upscaler, a crash fixed, the launcher, AppImage; commits
-  `37c8eac` to `9d0cf7f`); its English details are in [parallel_gpu.md](../parallel_gpu.md).
+  `37c8eac` to `9d0cf7f`); its English details are in [parallel_gpu.md](parallel_gpu.md).
 - [DEPTH_ADAPTIVE_TAA_2026-10-01.md](DEPTH_ADAPTIVE_TAA_2026-10-01.md) (English): an experiment with
   depth-dependent TAA thresholds, 2026-10-01; replaced, by its own note, by a fix of the temporal
   reprojection ([TEMPORAL_REVIEW_2026-10-01.md](TEMPORAL_REVIEW_2026-10-01.md)).
@@ -57,7 +57,7 @@ Oldest first:
   memory model the default again and for NVIDIA, the game's libGnm as the API level, weak CPUs,
   depth of field, the shader cache, motion vectors, FSR 4.1.1; the libGnm work continues in
   [EMULATION_REMOVAL_PLAN.md](EMULATION_REMOVAL_PLAN.md), the memory model in Hunter's Workshop
-  in [gpu-memory.md](../gpu-memory.md).
+  in [gpu-memory.md](gpu-memory.md).
 - [bbport-README.md](bbport-README.md) (English): bbport's README (deadinside28), undated, from after
   bbport 0.3 (its new memory model still an option for AMD GPUs only); Hunter's Workshop's own:
   [README.md](../../README.md).
@@ -86,7 +86,7 @@ Oldest first:
   [community-fixes.md](../community-fixes.md). Moved out of the plan on 2026-11-05.
 - [hitches-2026-10.md](hitches-2026-10.md): the 40–120 ms hitches investigated with hitch reports, the PC
   memory model measured on and off, and the smoothness leads, 2026-10-25 and 26; the smoothness work
-  after 0.4.4 is in [performance.md](../performance.md). Moved out of the plan on 2026-11-05.
+  after 0.4.4 is in [performance.md](performance.md). Moved out of the plan on 2026-11-05.
 - [plan-0.4.4.md](plan-0.4.4.md): the plan to 0.4.4 stable, beta by beta (23 to 28), with the decisions
   as they stood and the questions settled, 2026-10-31 to 11-03; the decisions that stand are in
   [plan.md](../plan.md). Moved out of the plan on 2026-11-05.
@@ -94,3 +94,23 @@ Oldest first:
   (released as 0.4.5), the memory cleanup that became 0.4.6 betas 1 to 7, and the shader and CPU
   steps not yet started, 2026-11-05 to 11-08; its open items are in [plan.md](../plan.md)'s register,
   the 0.4.6 roadmap in [memory-model.md](../memory-model.md). Moved out of the plan on 2026-11-08.
+
+## Moved here on 2026-12-04, after 0.4.6
+
+- [plan-0.4.6.md](plan-0.4.6.md): the part of plan.md that led to 0.4.6 (its betas, the track to the
+  release, the release candidate's phase, the waiting list), and what was closed between 0.4.4 and
+  0.4.6. The open items stayed in plan.md's register.
+- [engine-map.md](engine-map.md): how the engine worked at 0.4.4 beta 19, with the reviewed
+  optimization ideas; their ids (`renderer-7`, `mem-4`, ...) are still used by plan.md's register.
+  Superseded by [design-audit-0.4.6.md](../design-audit-0.4.6.md), section 2.
+- [gpu-memory.md](gpu-memory.md): why frames were late while memory was moved, created or pinned,
+  from 0.4.0 to 0.4.4 (the PC memory model, since removed). Superseded by
+  [memory-model.md](../memory-model.md).
+- [performance.md](performance.md): what the 0.4.4 logs showed (the VRAM cleanup's long frames, the
+  GPU's frame step by step), the findings behind 0.4.5's GPU work.
+- [parallel_gpu.md](parallel_gpu.md): the design notes and measurements of 2026-09 and 10 behind the
+  two-stage draw pipeline, from the native port this engine inherits.
+- [high-fps-audit.md](high-fps-audit.md): the search for what still assumed 30 FPS, finished
+  2026-10-31; the live record is [frame-rate-survey.md](../frame-rate-survey.md).
+- [launcher-text-review.md](launcher-text-review.md): the review of every launcher text, applied in
+  0.4.4 beta 28.

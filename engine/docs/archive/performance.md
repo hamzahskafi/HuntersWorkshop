@@ -1,6 +1,6 @@
 # Performance after 0.4.4: what the logs show
 
-The findings behind the performance work in [plan.md](plan.md) ("Now: performance").
+The findings behind the performance work in [plan.md](../plan.md) ("Now: performance").
 
 **Where they come from:** the tester's PC, an RTX 3070 Ti (8 GB) and an i5-14600KF, with a 60 Hz
 display. The settings are DLAA at 1080p and Model detail Highest, on 0.4.4 (engine id 64) unless

@@ -25,7 +25,7 @@ caches, the next submission starting), not the GPU waiting for the CPU.
   once the GPU has finished the submission holding it (`GpuSignalLoop`, `SignalEop`, `WriteLabel`).
 - A fence is therefore seen only at a submission's end, so the work is submitted at the game's
   submission ends whenever the GPU is down to its last submission (`SubmitForSignalsNow`; the
-  policy of 0.4.4 betas 9-12, in `gpu-memory.md`). Feeding the GPU and making fences visible are
+  policy of 0.4.4 betas 9-12, in `archive/gpu-memory.md`). Feeding the GPU and making fences visible are
   one mechanism, and the switches follow the game's submission pattern: 3.4 to 6.2 a frame.
 - The game waits on fences by reading memory: in play it makes no event-queue waits on GPU
   interrupts (the `Guest event waits` lines show only the flip's queue, at loads). It reads no data
@@ -71,7 +71,7 @@ source (`chapters/copies.adoc` in KhronosGroup/Vulkan-Docs):
 **2. Support: both of the tester's GPUs have it.** AMD's Windows driver exposes the extension, and
 Mesa's RADV has it. **NVIDIA's Windows driver has it too** (corrected 2026-11-28): the engine's GPU
 breadcrumbs are built on it and are on whenever it exists (`vk_breadcrumbs.cpp`), and they ran on the
-tester's RTX 3070 Ti (driver 617.42, `engine-map.md` 2.3); 0.4.4 beta 20 measured them there,
+tester's RTX 3070 Ti (driver 617.42, `archive/engine-map.md` 2.3); 0.4.4 beta 20 measured them there,
 `BB_BREADCRUMBS=0` taking 0.10 ms a frame off the GPU's busy time for about 3,600 markers a frame (about
 28 ns each, half of it on the copy shader's 62 dispatches). The 2019 vkd3d note this item first relied
 on is out of date. Intel's Windows driver: not found. So the engine checks for it at start, and devices
@@ -85,7 +85,7 @@ today's CPU-written fences.
 design and queuing problem more so than rules and gates and conditionals". Today there is no queue
 between the recording and the GPU. At each of the game's 20-70 submission ends a frame the engine
 decides whether the work goes now (the GPU's progress, a watch on its last submission, the
-announcement, holds, a safety net: `gpu-memory.md`, 0.4.4 betas 9-12). That is needed because one
+announcement, holds, a safety net: `archive/gpu-memory.md`, 0.4.4 betas 9-12). That is needed because one
 mechanism carries two things: the game's fences, visible only at a submission's end, and feeding the
 GPU. Each frame then ramps up from small chunks (the GPU is finishing the previous frame when the
 game starts one, so the first draws go at once, then a little more, and so on): 3.4-6.2 switches a

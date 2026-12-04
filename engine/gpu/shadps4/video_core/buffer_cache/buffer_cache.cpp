@@ -1972,7 +1972,7 @@ void BufferCache::EvictIdleCopies(u32 now) {
     // 0.4.5 beta 14-15: only when the VRAM manager trims (vram_policy.h): at a loading screen over the
     // comfortable line, while tight (with slack, one chunk a second) or when full. Until beta 13 copies
     // unused for 3 minutes went with room in VRAM too (BB_VRAM_CLEANUP_SECONDS): behind most long
-    // frames at 60 FPS on 8 GB, and write faults as they came back (performance.md). Beta 14 freed
+    // frames at 60 FPS on 8 GB, and write faults as they came back (docs/archive/performance.md). Beta 14 freed
     // single blocks: their memory stayed in partly used 64 MiB chunks, so nothing went back to the
     // driver (its first tight minute: 417 MiB freed, the chunks' 1,472 MiB unchanged).
     if (TwinsEnabled()) {

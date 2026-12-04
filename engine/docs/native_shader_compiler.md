@@ -15,7 +15,7 @@ precompiling the whole catalog per GPU); the census measures them in the lab onl
 recompile and the shader catalog (`pipeline_compiles.md`) are what runs before play today. The
 native constant buffers (uniform buffers, `BB_NATIVE_SHADERS`) are on by default where the device's
 storage-buffer offset alignment is above 4 bytes (`vk_pipeline_cache.cpp`; elsewhere the legacy
-storage-buffer layout is used, `engine-map.md` 2.12); the launcher's "Legacy shader compiler" turns
+storage-buffer layout is used, `archive/engine-map.md` 2.12); the launcher's "Legacy shader compiler" turns
 them off.
 
 ## Why
@@ -226,7 +226,7 @@ captures do not compile):
 
 The unmapped case is the one the null check in the walker does not cover: in the game each such
 fault is an exception and a skipped draw; the plan reads zeros without one. The 45 084 faults
-are the lab's synthetic case 3, not a count from play; none exists (`engine-map.md`, `shader-1`).
+are the lab's synthetic case 3, not a count from play; none exists (`archive/engine-map.md`, `shader-1`).
 A last check proves the comparison can fail: a copy of each plan with one offset moved by a dword
 must give different values on the synthetic tables, and does for every shader.
 
@@ -260,7 +260,7 @@ must give different values on the synthetic tables, and does for every shader.
 - **Lab**: `--tables` runs every check on the plan as written to and read back from a cache
   record.
 
-Still to do once verify is clean in the game (open at 0.4.4 beta 21; `engine-map.md`, `shader-1`):
+Still to do once verify is clean in the game (open at 0.4.4 beta 21; `archive/engine-map.md`, `shader-1`):
 
 - `BB_NATIVE_TABLES=1` by default; then the walker generator (Xbyak, the 32 MiB code buffer), its
   fault handler and `srt_walk_faults` go, and the cache stops storing walker code.
@@ -418,7 +418,7 @@ Driver compile time per pipeline did not change measurably with the smaller pixe
   own; drivers accept it today).
 - Vertex shader contraction (14%) with a proof that the depth pre-pass and colour pass compute
   their positions with the same instructions. With the position kept exact the measured gain is
-  4.3% (the table above); `engine-map.md` (`shader-5`) puts the realistic ceiling there.
+  4.3% (the table above); `archive/engine-map.md` (`shader-5`) puts the realistic ceiling there.
 - Shader translation still runs on the GPU command thread for a shader first seen in play.
 
 Sources read for this pass: shadPS4 PRs 1644 (manual interpolation for Bloodborne's flicker),

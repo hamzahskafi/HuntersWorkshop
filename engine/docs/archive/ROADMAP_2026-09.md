@@ -8,7 +8,7 @@ The main text is the state on 2026-09-26; the first section below is what change
 detailed snapshot: [CURRENT_STATUS_2026-09-29.md](CURRENT_STATUS_2026-09-29.md). The report on the
 work of 30.09–01.10 (GPU pipeline, upscaler, a crash, launcher, AppImage):
 [SESSION_2026-09-30.md](SESSION_2026-09-30.md). Details on single topics:
-[parallel_gpu.md](../parallel_gpu.md) (GPU multithreading, hitches while streaming),
+[parallel_gpu.md](parallel_gpu.md) (GPU multithreading, hitches while streaming),
 [upscaler.md](../upscaler.md) (analysis of the game's frame, the scene constants).
 
 ## Update of 30.09
@@ -21,7 +21,7 @@ work of 30.09–01.10 (GPU pipeline, upscaler, a crash, launcher, AppImage):
   (blurry interface): the UI is drawn at 1920×1080.
 - Limitation: the reduced scene render (`SceneTargets::Eligible`) needs a 1920×1080 target, so it
   works only with 1080p output.
-- Parallelizing the GPU command thread (step 2 of [parallel_gpu.md](../parallel_gpu.md)): textures on
+- Parallelizing the GPU command thread (step 2 of [parallel_gpu.md](parallel_gpu.md)): textures on
   a separate thread in parallel with buffers work correctly but give no gain: each draw's data moves
   between cores. The bottleneck is the GPU command thread: 91% on the CPU, ~9% waiting for small
   guest memory copies before a fence. Next: a two-stage pipeline (a second thread owns the texture
@@ -205,4 +205,4 @@ All use the same inputs (colour, depth, motion vectors, jitter, masks).
 ### 5. Other
 
 - Steam Deck: a portable build (patchelf, without Nix), checking the presets at 1280x800.
-- Further offloading of the GPU thread (step 2 of [parallel_gpu.md](../parallel_gpu.md)).
+- Further offloading of the GPU thread (step 2 of [parallel_gpu.md](parallel_gpu.md)).

@@ -2228,7 +2228,7 @@ which OptiScaler resolves from the working folder).
   stable, then due to go), settled with the tester; the old paths agreed on removed.
 - **A small-card run:** `BB_VRAM_TEST_BUDGET_MB=3500` with the VRAM manager on. Its rules were
   written for the old model, and Use less VRAM and safe mode turn it on.
-- **Docs:** release notes, `engine-map.md`'s memory parts, `gpu-memory.md`'s status, and this
+- **Docs:** release notes, `archive/engine-map.md`'s memory parts, `archive/gpu-memory.md`'s status, and this
   document's "Where it stands".
 
 ## After 0.4.6

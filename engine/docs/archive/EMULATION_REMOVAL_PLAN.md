@@ -9,9 +9,9 @@ memory model stayed, and since 0.4.4 beta 5 the game's GX region (its per-frame 
 place by default on Windows instead (`BB_GX_IN_PLACE`; through a buffer of its own since beta 9).
 Native draw calls (`BB_NATIVE_CALLS`) are on by default; stage B got a lookahead thread, not a
 split; descriptors on the GPU, textures as objects and part two of the chunk buffers were not
-built. Current information: [engine-map.md](../engine-map.md), [gpu-memory.md](../gpu-memory.md),
+built. Current information: [engine-map.md](engine-map.md), [gpu-memory.md](gpu-memory.md),
 [parallel-stageb.md](../parallel-stageb.md), [native_shader_compiler.md](../native_shader_compiler.md)
-[performance.md](../performance.md) and [plan.md](../plan.md).
+[performance.md](performance.md) and [plan.md](../plan.md).
 
 ## Where the API boundary is
 

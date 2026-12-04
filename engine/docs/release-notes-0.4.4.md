@@ -1,7 +1,7 @@
 # Hunter's Workshop 0.4.4
 
 What changed since 0.4.3, for the release page. The engine work behind each line is in
-`docs/changelog.md` and `docs/gpu-memory.md`.
+`docs/changelog.md` and `docs/archive/gpu-memory.md`.
 
 ## Defaults
 
@@ -123,7 +123,7 @@ behind its tabs, Visuals holding Display to Interface; the Linux launchers are u
 - **Texts:** every launcher row shows a short line under its name that wraps instead of being cut,
   the full text when you hover it (or behind the ⓘ in the Modern layout) only where it adds to the line,
   and the setting's default ("Default: …") unless the text says it. 124 lines and 36 tooltips were
-  rewritten or corrected (`docs/launcher-text-review.md`), in all 13 languages (machine-made: players'
+  rewritten or corrected (`docs/archive/launcher-text-review.md`), in all 13 languages (machine-made: players'
   corrections are welcome). Every list has Off or None first. The game's System menu help lines fit
   the window (Output resolution's was cut off).
 - **Every language complete:** 199 older texts that showed in English in 12 of the 13 languages

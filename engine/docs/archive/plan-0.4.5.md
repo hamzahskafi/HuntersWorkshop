@@ -24,7 +24,7 @@ The plan's "Where it stands" on the same day:
 ## Now: performance
 
 The work after 0.4.4, in order: the tester's call (2026-11-05) puts fewer GPU steps first and the
-memory cleanup after them. The evidence for each item is in [performance.md](../performance.md).
+memory cleanup after them. The evidence for each item is in [performance.md](performance.md).
 
 - **The targets:** time back at the busiest spots without changing a setting or a pixel, then
   smoothness at every frame rate.

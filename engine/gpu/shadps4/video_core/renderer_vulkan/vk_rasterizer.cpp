@@ -3465,7 +3465,7 @@ void Rasterizer::ShadowRedirectRestore(const char* why) {
 // 0.4.5 beta 1: the game draws ~12 a frame that change nothing here: the toolkit's full-screen
 // rectangle (vertex shader 89cda9e4) with no pixel shader, no colour target, depth and stencil
 // off, and DB_RENDER_CONTROL's two compress-disable bits: GCN's in-place depth expansion, for the
-// depth unit's compression data the PC doesn't have (docs/performance.md). Each was recorded as a
+// depth unit's compression data the PC doesn't have (docs/archive/performance.md). Each was recorded as a
 // render pass of its own with no attachments, at the largest framebuffer size, ending the pass
 // before it. Left out when nothing it could touch is bound: no colour or depth target (as
 // PrepareRenderState just chose them), no stage writing memory (written buffers, GDS included,

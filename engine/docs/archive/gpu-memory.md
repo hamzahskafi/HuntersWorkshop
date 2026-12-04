@@ -8,7 +8,7 @@ that has been done. Paths are relative to `engine/`; shadPS4's (`video_core/...`
 ## Status (0.4.4 to 0.4.6)
 
 - **0.4.6 (release candidate, engine id 146, 2026-11-28): the memory model**
-  ([memory-model.md](memory-model.md), "Where it stands at the release candidate"). The caches follow
+  ([memory-model.md](../memory-model.md), "Where it stands at the release candidate"). The caches follow
   the game's create, destroy, Map and release calls instead of the game's memory: GPU-owned surfaces
   start empty or from their predecessor (no fill, no hash), images belong to the game's resources,
   and pages are write-protected only where no call tells. YEBIS's rebuild stalls (59-84 ms in beta
@@ -42,7 +42,7 @@ that has been done. Paths are relative to `engine/`; shadPS4's (`video_core/...`
 - **After 0.4.4 (2026-11-05):** the VRAM cleanup of the game's data unused for 3 minutes
   (`EvictIdleCopies`, from bbport) is behind almost every long frame left at 60 FPS, and it churns
   uploads while VRAM has room. The evidence: [performance.md](performance.md); the work:
-  [plan.md](plan.md), step 3 (after the GPU steps, the tester's call).
+  [plan.md](../plan.md), step 3 (after the GPU steps, the tester's call).
 - **Not done:** step 1's per-frame figures and light hitch report, step 3.3 (pinning at load, model
   only) and step 3.4 (the full-screen image). Cause 3 (image memory per image) is as it was.
 
