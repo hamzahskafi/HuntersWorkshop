@@ -11,6 +11,7 @@
 #include "core/libraries/videoout/video_out.h"
 #include "bbport_role_lock.h"
 #include "bbport_timeline.h"
+#include "precise_pacing.h"
 
 #include <condition_variable>
 #include <mutex>
@@ -155,6 +156,10 @@ private:
 
     BbRoles::Mutex mutex{"flip requests"}; ///< 0.4.6 beta 20: role-aware
     std::condition_variable_any request_cv; ///< bbport: a flip was queued (immediate flips)
+    /// 0.4.7: the same wake-up for the precise pacing loop, which waits for it up to each vblank
+    /// tick: request_cv's timed wait is whole milliseconds on Windows and busy-looped through the
+    /// last one (precise_pacing.h). request_cv stays for the loop without precise pacing.
+    PrecisePacing::Signal request_signal;
     VideoOutPort main_port{};
     std::jthread present_thread;
     std::queue<Request> requests;

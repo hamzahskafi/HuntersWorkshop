@@ -15,6 +15,13 @@
 >   point stands; the ratio and the step 4 build-time guess based on it do not.
 > - The latency figures of S2 and step 1 are a model (`fifo_sim.py`), not a measurement: S3 says
 >   why no log can show them yet.
+> - Corrected (2026-12-24, while fixing it): S5's third of a core is not the ticks' "timer, then
+>   a spin". That spin is about 0.05 cores: the same logs have "pacing 1 thread 0.06 cores" at
+>   470 FPS, where a flip ends nearly every wait early, against 0.32 at 235 FPS. The rest is the
+>   flip thread's wait for a flip before each tick: a condition variable's timed wait, which on
+>   Windows counts whole milliseconds (libc++ passes the time left rounded down, 0 under 1 ms)
+>   and so busy-loops through the last one. It runs with a frame limit too (the uncapped
+>   preset's 240 FPS), which "0.02 at the 60 cap" does not show. Fixed in 0.4.7 beta 2.
 
 
 Audited: `/home/user/HuntersWorkshop/engine` at `7a57f01` (2026-11-28). That is the released 0.4.6

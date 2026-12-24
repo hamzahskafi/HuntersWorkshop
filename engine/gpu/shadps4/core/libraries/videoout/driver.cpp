@@ -400,7 +400,9 @@ static void PrintMemory() {
 
 /// bbport: the game's RAM and the PC's, once a minute in every session: steady growth over a
 /// session is a leak, and a crash right after "free" ran out is the PC running out of memory.
-static void LogRam() {
+/// `gx_ms`: how long the game's resources' part took (0.4.7, the "Report:" line).
+static void LogRam(double& gx_ms) {
+    gx_ms = 0.0;
     BbPlatform::Memory m;
     if (!BbPlatform::GetMemory(m)) {
         return;
@@ -451,7 +453,11 @@ static void LogRam() {
     // 0.4.5 beta 14-16: the VRAM manager's minute (vram_policy.h) and the game's own resource calls the
     // texture cache follows (engine/gx_resources.h).
     VideoCore::VramPolicy::LogMinute();
-    BbEngine::GxResources::LogMinute();
+    {
+        const auto start = std::chrono::steady_clock::now();
+        BbEngine::GxResources::LogMinute();
+        gx_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    }
     // Where that RAM is: on the first report, then every five minutes. Listing every resident page
     // takes a while: the report's own thread waits for it (0.4.7: a thread of its own each time
     // before, when the report ran on the presenting thread).
@@ -723,8 +729,20 @@ void ReportLoop() {
             report.due = false;
             minute = report.minute;
         }
-        LogRam();
+        // With the frame statistics, what the report itself took and where: on the flip thread
+        // this was the minute's late frame, and which part cost it was never measured (S4).
+        const s64 start = PresentTimes::Now();
+        double gx_ms = 0.0;
+        LogRam(gx_ms);
+        const s64 ram_done = PresentTimes::Now();
         LogLoad(minute.seconds, minute.flips, minute.worst_ms, minute.slow);
+        const s64 done = PresentTimes::Now();
+        if (PresentTimes::On()) {
+            const double ram_ms = double(ram_done - start) / 1e6;
+            std::printf("Report: the minute's report took %.1f ms on its own thread (memory and VRAM "
+                        "%.1f, the game's resources %.1f, load %.1f)\n",
+                        double(done - start) / 1e6, ram_ms - gx_ms, gx_ms, double(done - ram_done) / 1e6);
+        }
         std::fflush(stdout);
     }
 }
@@ -1403,6 +1421,7 @@ void VideoOutDriver::SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_
         });
     }
     request_cv.notify_one();
+    request_signal.Set();
 }
 
 void VideoOutDriver::PresentThread(std::stop_token token) {
@@ -1507,12 +1526,29 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
         // 0.4.7: and without a frame limit only while the game's flip rate takes flips on ticks.
         // With flip rate 0 flips are taken as they come (the loop below), and nothing else reads
         // the ticks' timing: the game waits on no vblank (it imports no vblank function, only the
-        // flip ones). The spin before each of 480 ticks a second cost "pacing 1 thread 0.31
-        // cores" uncapped (the design audit's S5); without it a tick comes at the timer's
-        // accuracy, under a millisecond late.
+        // flip ones). Without the spin a tick comes at the high resolution timer's accuracy.
+        // The flip thread's "pacing 1 thread 0.32 cores" with no limit (the design audit's S5)
+        // was about 0.05 of this spin and the rest the wait for a flip below, a busy loop through
+        // its last millisecond (precise_pacing.h, Signal): 0.4.6's logs have 0.06 cores at 470 FPS,
+        // where a flip ended nearly every wait early, and 0.32 at 235 FPS.
         const auto max_spin = std::min<std::chrono::nanoseconds>(std::chrono::microseconds(1500),
                                                                  vblank_period / 8);
         const auto ticks_exact = [&] { return !frame_limit && main_port.flip_rate != 0; };
+        // A queued flip, or false at `deadline`: asleep until one of them.
+        const auto wait_for_request = [this](Clock::time_point deadline) {
+            for (;;) {
+                {
+                    std::scoped_lock lk{mutex};
+                    if (!requests.empty()) {
+                        return true;
+                    }
+                }
+                if (!request_signal.WaitUntil(deadline)) {
+                    std::scoped_lock lk{mutex};
+                    return !requests.empty();
+                }
+            }
+        };
         // Flips locked to the display's vblanks (PrecisePacing::VblankPacing; off unless
         // BB_VBLANK_PACING=1): on a fixed refresh display whose refresh is a whole number N of frame
         // limits (60 FPS on 60, 120, 180 or 240 Hz), the flip period is N measured refreshes and
@@ -1601,16 +1637,11 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
 
             signal_vblank();
 
-            // Until the next tick: flips as they arrive (a flip rate asks for flips on ticks).
-            const bool tick_exact = ticks_exact();
-            const auto tick_spin = tick_exact ? max_spin : std::chrono::nanoseconds(0);
+            // Until the next tick: flips as they arrive (a flip rate asks for flips on ticks, and
+            // only then are ticks exact: this loop's wait runs up to the tick itself).
             while (main_port.flip_rate == 0 && !token.stop_requested()) {
-                {
-                    std::unique_lock lk{mutex};
-                    if (!request_cv.wait_until(lk, tick_deadline - tick_spin,
-                                               [this] { return !requests.empty(); })) {
-                        break;
-                    }
+                if (!wait_for_request(tick_deadline)) {
+                    break;
                 }
                 if (flips.Slot() - flips.Period() / 16 >= tick_deadline) {
                     break; // its slot is at the next tick or later
@@ -1620,7 +1651,7 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
                     take_flip(request, Clock::now());
                 }
             }
-            PrecisePacing::WaitUntil(tick_deadline, tick_exact, max_spin);
+            PrecisePacing::WaitUntil(tick_deadline, ticks_exact(), max_spin);
             ticks.Tick(Clock::now());
         }
         return;

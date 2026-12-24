@@ -309,4 +309,61 @@ void WaitUntil(Clock::time_point deadline, bool exact, std::chrono::nanoseconds 
         _mm_pause();
     }
 }
+
+#ifdef _WIN32
+Signal::Signal() : event{CreateEventW(nullptr, FALSE, FALSE, nullptr)} {}
+
+Signal::~Signal() {
+    if (event) {
+        CloseHandle(event);
+    }
+}
+
+void Signal::Set() {
+    if (event) {
+        SetEvent(event);
+    }
+}
+
+bool Signal::WaitUntil(Clock::time_point deadline) {
+    if (!event) {
+        return false; // the caller's own wait for its deadline is all that is left
+    }
+    const auto left = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - Clock::now());
+    if (left <= 0ns) {
+        return WaitForSingleObject(event, 0) == WAIT_OBJECT_0;
+    }
+    const HANDLE timer = ThreadTimer();
+    LARGE_INTEGER due{.QuadPart = -std::max<LONGLONG>(1, left.count() / 100)};
+    if (!timer || !SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
+        // No timer: whole milliseconds, rounded up. Late by up to 1 ms rather than a busy loop.
+        return WaitForSingleObject(event, static_cast<DWORD>((left.count() + 999'999) / 1'000'000)) ==
+               WAIT_OBJECT_0;
+    }
+    const HANDLE handles[2] = {event, timer};
+    const DWORD woke = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+    if (woke == WAIT_OBJECT_0 + 1) {
+        lateness.Add(Clock::now() - deadline); // the same timer as Sleep's: its margin stays current
+    }
+    return woke == WAIT_OBJECT_0;
+}
+#else
+Signal::Signal() = default;
+Signal::~Signal() = default;
+
+void Signal::Set() {
+    {
+        std::scoped_lock lock{mutex};
+        set = true;
+    }
+    cv.notify_one();
+}
+
+bool Signal::WaitUntil(Clock::time_point deadline) {
+    std::unique_lock lock{mutex};
+    const bool was_set = cv.wait_until(lock, deadline, [this] { return set; });
+    set = false;
+    return was_set;
+}
+#endif
 } // namespace PrecisePacing

@@ -7,6 +7,10 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#ifndef _WIN32
+#include <condition_variable>
+#include <mutex>
+#endif
 
 namespace PrecisePacing {
 using Clock = std::chrono::steady_clock;
@@ -39,6 +43,35 @@ bool Sleep(std::chrono::nanoseconds duration, bool alertable = false);
 /// at most `max_spin`), so the return is within microseconds; otherwise only the timer is used.
 void WaitUntil(Clock::time_point deadline, bool exact,
                std::chrono::nanoseconds max_spin = std::chrono::microseconds(1500));
+
+/// A wake-up one thread waits for until a deadline: the flip thread's "a flip was queued".
+/// Not a condition variable, because on Windows its timed wait counts whole milliseconds: libc++
+/// hands SleepConditionVariableSRW the time left rounded down, 0 under 1 ms, and wait_until asks
+/// again until the deadline, a busy loop. With a wait before each of 480 vblank ticks a second
+/// the flip thread spent a quarter of a core in it (0.4.6's logs: "pacing 1 thread 0.32 cores" at
+/// 235 FPS; 0.06 at 470 FPS, where a flip ended nearly every wait early). This waits on an event
+/// and the thread's high resolution timer: asleep until one of them, and on time.
+class Signal {
+public:
+    Signal();
+    ~Signal();
+    Signal(const Signal&) = delete;
+    Signal& operator=(const Signal&) = delete;
+
+    /// Wakes the waiting thread; with none waiting, the next WaitUntil returns at once.
+    void Set();
+    /// True when the signal was set (and takes it); false at `deadline`. One waiting thread.
+    bool WaitUntil(Clock::time_point deadline);
+
+private:
+#ifdef _WIN32
+    void* event; ///< an auto-reset event (HANDLE)
+#else
+    std::mutex mutex;
+    std::condition_variable cv;
+    bool set = false;
+#endif
+};
 
 /// Slots `period` apart. An event takes a slot (Taken); the next slot is one period later, unless
 /// the event came more than a quarter period late: then the cadence restarts at the event, so a

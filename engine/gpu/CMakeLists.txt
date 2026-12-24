@@ -639,6 +639,15 @@ if (WIN32)
         shim/bbport_cpu_layout.cpp)
     target_link_libraries(draw-pipe-handover-test PRIVATE psapi)
 endif()
+# 0.4.7: the flip thread's wait for a queued flip up to a deadline (precise_pacing.h, Signal), with
+# real threads: on time, woken by a set, and asleep through waits under a millisecond.
+add_executable(pacing-signal-test EXCLUDE_FROM_ALL ../tests/test_pacing_signal.cpp shim/precise_pacing.cpp)
+target_compile_options(pacing-signal-test PRIVATE -UNDEBUG -Wall -Wextra)
+target_include_directories(pacing-signal-test PRIVATE shim)
+target_link_libraries(pacing-signal-test PRIVATE Threads::Threads)
+if (WIN32)
+    target_link_libraries(pacing-signal-test PRIVATE gdi32 user32)
+endif()
 # 0.4.6 beta 18: the fork-join dispatcher's wait caves, run for real (x86-64, mmap: not on Windows).
 if (NOT WIN32)
     add_executable(job-barrier-test EXCLUDE_FROM_ALL ../tests/test_job_barrier.cpp)

@@ -511,9 +511,9 @@ priority on to the thread holding the lock.
 
 ## OptiScaler works on any graphics card
 
-- **The engine's DLSS goes through OptiScaler on any card.** With OptiScaler installed (as
-  `dxgi.dll` or `winmm.dll` beside the game), the engine hands it the game's DLSS inputs on AMD and
-  Intel too, so OptiScaler's own upscalers (FSR 4, XeSS, or NVIDIA's DLSS through d4r on a Radeon)
+- **The engine's DLSS goes through OptiScaler on any card.** With OptiScaler installed (a DLL put
+  next to the engine in `engine\out`, often as `winmm.dll` or `dxgi.dll`, with its
+  `OptiScaler.ini`), the engine hands it the game's DLSS inputs on AMD and Intel too, so OptiScaler's own upscalers (FSR 4, XeSS, or NVIDIA's DLSS through d4r on a Radeon)
   get them. Before, DLSS never started on AMD, so OptiScaler got nothing.
 - **OptiScaler's compatibility mode is always on while it's loaded:** one lock for its calls and
   every queue, the graphics device made on a thread of its own, one submit thread while its frame
@@ -521,8 +521,6 @@ priority on to the thread holding the lock.
   says OptiScaler is loaded, its version, and that the mode is on.
 - **The in-game menu opens on F1** (or L3 + R3). Insert is OptiScaler's menu key, End its frame
   generation's, Home ReShade's. A saved "Insert only" becomes "F1 only".
-- **The engine's helper programs** (the splash, the shader lab, the GPU check) are in
-  `engine\out\tools`, so a DLL put beside the game loads into the game alone.
 - **The engine runs in its own folder** (`engine\out`), as a game does, so OptiScaler finds the
   files its settings name (d4r's `nvngx.dll`, for one). That made DLSS through d4r work on the
   tester's RX 9070 XT; its first frame takes about a second while DLSS is made.
