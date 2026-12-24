@@ -54,7 +54,9 @@ something here changes.
 - **0.4.7 is started** (the owner, 2026-12-24: "start the 0.4.7 small fixes"): beta 1 (engine id
   147) held S4, S5, P7 and S3 below; a second pass the same day found S5 half fixed, and beta 2
   (engine id 148) fixes it. Beta 2 is the one to test
-  ([release-notes-0.4.7.md](release-notes-0.4.7.md)); nothing of 0.4.7 has run in the game yet.
+  ([release-notes-0.4.7.md](release-notes-0.4.7.md)): built by the builder and with the owner
+  (a copy-over zip for the 146b install; 40 of 40 tests under Wine). Nothing of 0.4.7 has run in
+  the game yet. One fix waits for the next build: the exact wait never ends before its deadline.
 
 **How the work runs**
 - **The owner is also the tester:** they play, send logs and decide. Claude analyses, designs and
