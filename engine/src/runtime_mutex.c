@@ -112,7 +112,10 @@ static int native_cond_broadcast(NativeCond *c) { return pthread_cond_broadcast(
 #endif
 typedef struct { int type; } GuestAttr;
 typedef struct { NativeMutex native; char name[32]; } GuestMutex; /* name: the guest's, for the freeze report */
-static size_t created, locks, unlocks;
+/* 0.4.7: creations only. The lock, unlock, wait and wakeup counts were plain globals on one cache
+ * line, written by every game thread on every call (a data race and line bouncing, the design
+ * audit's P7), for one line at exit: dropped, as beta 18 dropped memcpy's. */
+static _Atomic size_t created;
 static int32_t orbis_error(int e) {
     if (!e) return 0;
     unsigned code;
@@ -186,21 +189,18 @@ static ABI int32_t mutex_lock(GuestMutex **mutex) {
         runtime_wait_note(1, runtime_wait_clock() - start);
     }
     e = orbis_error(r);
-    if (!e) ++locks;
     return e;
 }
 static ABI int32_t mutex_trylock(GuestMutex **mutex) {
     int32_t e = ensure_mutex(mutex);
     if (e) return e;
     e = orbis_error(native_trylock(&(*mutex)->native));
-    if (!e) ++locks;
     return e;
 }
 static ABI int32_t mutex_unlock(GuestMutex **mutex) {
     if (!mutex || (uintptr_t)*mutex == 2) return orbis_error(EINVAL);
     if ((uintptr_t)*mutex < 2) return orbis_error(EPERM);
     int32_t e = orbis_error(native_unlock(&(*mutex)->native));
-    if (!e) ++unlocks;
     return e;
 }
 static ABI int32_t mutex_destroy(GuestMutex **mutex) {
@@ -217,13 +217,12 @@ static ABI int32_t mutex_timedlock(GuestMutex **mutex, uint32_t usec) {
     int32_t e = ensure_mutex(mutex);
     if (e) return e;
     e = timed_error(native_timedlock(&(*mutex)->native, deadline_after(usec)));
-    if (!e) ++locks;
     return e;
 }
 /* Condition variables: opaque handles over the host condition variable (realtime deadlines,
  * like FreeBSD's default), sharing the host mutex behind GuestMutex. */
 typedef struct { NativeCond native; } GuestCond;
-static size_t conds, waits, wakeups;
+static _Atomic size_t conds;
 static ABI int32_t cond_init(GuestCond **out, void **attr, const char *name) {
     (void)attr; (void)name;
     if (!out) return orbis_error(EINVAL);
@@ -257,7 +256,6 @@ static ABI int32_t cond_wait(GuestCond **cond, GuestMutex **mutex) {
     int32_t e = ensure_cond(cond);
     if (e) return e;
     if (!mutex || (uintptr_t)*mutex < 3) return orbis_error(EINVAL);
-    ++waits;
     const uint64_t start = runtime_wait_clock();
     const int slot = runtime_block_begin(RUNTIME_BLOCK_COND, (uintptr_t)*cond);
     const int e2 = native_cond_wait(&(*cond)->native, &(*mutex)->native, 0);
@@ -269,7 +267,6 @@ static int32_t cond_wait_until(GuestCond **cond, GuestMutex **mutex, uint64_t de
     int32_t e = ensure_cond(cond);
     if (e) return e;
     if (!mutex || (uintptr_t)*mutex < 3) return orbis_error(EINVAL);
-    ++waits;
     const uint64_t start = runtime_wait_clock();
     const int e2 = native_cond_wait(&(*cond)->native, &(*mutex)->native, deadline ? deadline : 1);
     runtime_wait_note(0, runtime_wait_clock() - start);
@@ -281,12 +278,12 @@ static ABI int32_t cond_timedwait(GuestCond **cond, GuestMutex **mutex, uint32_t
 static ABI int32_t cond_signal(GuestCond **cond) {
     int32_t e = ensure_cond(cond);
     if (e) return e;
-    ++wakeups; return orbis_error(native_cond_signal(&(*cond)->native));
+    return orbis_error(native_cond_signal(&(*cond)->native));
 }
 static ABI int32_t cond_broadcast(GuestCond **cond) {
     int32_t e = ensure_cond(cond);
     if (e) return e;
-    ++wakeups; return orbis_error(native_cond_broadcast(&(*cond)->native));
+    return orbis_error(native_cond_broadcast(&(*cond)->native));
 }
 /* PS4 struct timespec is {int64 sec, int64 nsec}, identical to Linux x86-64. */
 typedef struct { int64_t sec, nsec; } GuestTimespec;
@@ -356,6 +353,6 @@ void runtime_mutex_describe(uintptr_t object, char *out, size_t size) {
 #endif
 }
 void runtime_mutex_report(void) {
-    printf("Runtime: mutexes created=%zu, locks=%zu, unlocks=%zu\n", created, locks, unlocks);
-    printf("Runtime: condition variables created=%zu, waits=%zu, wakeups=%zu\n", conds, waits, wakeups);
+    printf("Runtime: mutexes created=%zu, condition variables created=%zu\n", (size_t)created,
+           (size_t)conds);
 }

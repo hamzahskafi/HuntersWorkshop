@@ -13,6 +13,7 @@ uint64_t host_monotonic_ns(void) {
     return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec;
 }
 int bbgpu_overlay_captures_input(void) { return capture; }
+void bbgpu_note_input(void) {}
 int bbgpu_pc_input(BbPcPad* p,const bool* keys,int n,int gamepad) {
     (void)p;(void)keys;(void)n;(void)gamepad;return 0;
 }

@@ -51,7 +51,9 @@ something here changes.
   commit of the branch, merge `main` into the branch with `-s ours`, then squash-merge (as for
   0.4.6). Restarting the branch from `main` needs a force push, which this environment refused
   (2026-11-28).
-- **0.4.7 is started** (the owner, 2026-12-24: "start the 0.4.7 small fixes"): the list below.
+- **0.4.7 is started** (the owner, 2026-12-24: "start the 0.4.7 small fixes"): beta 1 (engine id
+  147) holds S4, S5, P7 and S3 below, for the builder to build and the owner to test
+  ([release-notes-0.4.7.md](release-notes-0.4.7.md)).
 
 **How the work runs**
 - **The owner is also the tester:** they play, send logs and decide. Claude analyses, designs and
@@ -70,7 +72,7 @@ something here changes.
 - **Every finding becomes a register row** (the ground rule "Nothing is dropped silently").
 
 **Agreed**
-1. **0.4.7, the design audit's quick fixes** (started 2026-12-24) (its step 0, without what the owner declined):
+1. **0.4.7, the design audit's quick fixes** (beta 1 built in the repo 2026-12-24, engine id 147) (its step 0, without what the owner declined):
    - S4: the minute report off the presenting thread;
    - S5: no 480 Hz tick spin when uncapped and nothing uses the ticks;
    - P7: the game's lock counters made per-thread or removed;
@@ -312,9 +314,9 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 |---|---|---|
 | **S1** Shaders compile in play for everyone but the catalog's author (severity A). Review: the "682 of 13,277" ratio compares distinct programs with one minute's create calls; the coverage point stands. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S1 | Path step 4. Its lab week agreed (the owner, 2026-12-04), waiting for the start |
 | **S2** Three clocks, none of them the display's (severity A (hardware-dependent)). A model (`design-audit-0.4.6/fifo_sim.py`), not a measurement. | [design-audit-0.4.6.md](design-audit-0.4.6.md), S2 | Path step 1 (the frame scheduler; needs step 0's present-time lines first) |
-| **S3** No latency or present-time measurement at all (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S3 | Path step 0 |
-| **S4** The minute report makes the worst frame of the minute (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S4 | Path step 0 |
-| **S5** Uncapped burns a third of a core on a signal nobody reads (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S5 | Path step 0 |
+| **S3** No latency or present-time measurement at all (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S3 | 0.4.7 beta 1 (engine id 147): the frame statistics' `Present:` line, the game's flip to the end of the present call by step, and the newest pad read before the flip to that present (a lower bound: the game may have read the pad for that frame earlier). When the display shows the frame is still not measured: the next step, if step 1 needs it, is `VK_KHR_present_wait` where the driver has it. The owner's run reads it |
+| **S4** The minute report makes the worst frame of the minute (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S4 | 0.4.7 beta 1 (engine id 147): the report on its own thread, `bb:Report`. The owner's run with the frame statistics shows whether the minute's window still has the worst frame |
+| **S5** Uncapped burns a third of a core on a signal nobody reads (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S5 | 0.4.7 beta 1 (engine id 147): with no frame limit the ticks spin only while the game's flip rate takes flips on them. Not known before: which flip rate the game sets (never logged); the beta logs it. With flip rate 0 the pacing thread should fall to about 0.02 cores; with a flip rate the spin stays, as it must, and the audit's 0.31 cores is not saved this way |
 | **S6** Discrete presets only (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S6 | Path step 1 (any cap, Match display: a settings change, discussed with the owner first) |
 | **S7** Audio is pushed on a timer, not pulled by the device (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S7 | Open (not on the audit's path) |
 | **S8** Pad state can be up to 2 ms old (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), S8 | Open (not on the audit's path) |
@@ -325,7 +327,7 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 | **P4** Every draw is decoded up to four times and recorded three times (severity B (the cause of P1, P2)). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P4 | Path step 5 |
 | **P5** Descriptor work per draw is most of the limiting thread (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P5 | Path step 4, then 5 |
 | **P6** No `-march`; PGO unrecorded (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P6 | Path step 0 |
-| **P7** Shared counters on the mutex path (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P7 | Path step 0 |
+| **P7** Shared counters on the mutex path (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P7 | 0.4.7 beta 1 (engine id 147): the lock, unlock, wait and wakeup counts removed (only the exit line used them); creations kept, atomic. `runtime_file.c` checked, left: `opens` under its lock, `reads` atomic and per file read |
 | **P8** Two full-screen passes to present (severity D). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P8 | Path step 6 |
 | **P9** Render passes begun again 32 to 40 times a frame (severity C). | [design-audit-0.4.6.md](design-audit-0.4.6.md), P9 | Open (not on the audit's path) |
 | **F1** Above or below 1080p the upscaler runs after tone mapping (severity B). | [design-audit-0.4.6.md](design-audit-0.4.6.md), F1 | Path step 6 |
@@ -349,7 +351,7 @@ An independent read-only audit of the released code ([design-audit-0.4.6.md](des
 | **The audit's challenge:** The "no parts rework" verdict: with shaders reading textures by index and buffers by address, a stage's part no longer depends on its partner; the pairing and render state would cost a link (0.0 ms measured), a new variant about half of today's stall | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.1 | Path step 4's lab week decides it |
 | **The audit's challenge:** "Nothing during play can know a pairing before its draw": pairing-independent parts make knowing it unnecessary | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.2 | With path step 4 |
 | **The audit's challenge:** "Stage B on two threads" as the CPU plan: it lengthens the chain; translate the game's command buffers in parallel instead (about 70 a frame, their start states already derived, 84% of draws prepared correctly) | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.3 | Path step 5 replaces the row "The CPU (step 4): stage B on two threads" |
-| **The audit's challenge:** The minute report's hitch, "dropped": the largest regular spike in the release logs | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.4 | Path step 0 (S4) |
+| **The audit's challenge:** The minute report's hitch, "dropped": the largest regular spike in the release logs | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.4 | 0.4.7 beta 1 (S4) |
 | **The audit's challenge:** Occlusion as a closed question: switched off on Lantern 0.9.37's pop-in report, never measured at today's frame rates | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.5 | Closed by the owner (2026-12-04): off, as P3 |
 | **The audit's challenge:** "Decide the GX-direct path by profiling the command stream's replay": the profile exists; the choice is serial stateful against parallel stateless translation, with PM4 kept as the wire format | [design-audit-0.4.6.md](design-audit-0.4.6.md), section 5.7 | With path step 5 |
 

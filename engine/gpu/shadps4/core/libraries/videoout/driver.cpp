@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <time.h>
 #include <cstring>
+#include <thread>
 #ifndef _WIN32
 #include <sys/resource.h>
 #include <dirent.h>
@@ -452,17 +453,15 @@ static void LogRam() {
     VideoCore::VramPolicy::LogMinute();
     BbEngine::GxResources::LogMinute();
     // Where that RAM is: on the first report, then every five minutes. Listing every resident page
-    // takes a while, so not on this (the presenting) thread.
+    // takes a while: the report's own thread waits for it (0.4.7: a thread of its own each time
+    // before, when the report ran on the presenting thread).
     static int reports = 0;
     if (reports++ % 5 == 0) {
-        std::thread([mib] {
-            BbPlatform::MemoryBreakdown b;
-            if (!BbPlatform::GetMemoryBreakdown(b)) return;
+        if (BbPlatform::MemoryBreakdown b; BbPlatform::GetMemoryBreakdown(b)) {
             std::printf("Memory by kind: game memory %llu MiB, other mapped %llu MiB, programs and DLLs %llu MiB, "
                         "engine and driver %llu MiB (shared %llu MiB)\n",
                         mib(b.game_pool), mib(b.mapped), mib(b.images), mib(b.priv), mib(b.shared));
-            std::fflush(stdout);
-        }).detach();
+        }
     }
     std::fflush(stdout);
 }
@@ -584,15 +583,179 @@ static void LogLoad(double seconds, u64 flips, double worst_ms, u64 slow) {
     last = now;
 }
 
+/// 0.4.7: each flip's way to the screen, in the frame statistics (BB_FRAME_STATS=1), from the game's
+/// submit to the end of the present call (the design audit's S3: the statistics ended at the flip
+/// request). Each step's median and worst over the 5 s window; nothing is measured without the
+/// statistics. When the display shows the frame after the present call is not known to the engine:
+/// with V-Sync on, the next refresh at the earliest.
+namespace PresentTimes {
+namespace {
+struct Sample {
+    float commands, prepare, pacing, swap, present, total, input; ///< ms; input < 0: no pad read yet
+};
+struct Window {
+    std::mutex mutex;
+    std::vector<Sample> samples;
+};
+/// Never destroyed: the swap thread may still add to it while the process exits.
+Window& Samples() {
+    static auto* const window = new Window;
+    return *window;
+}
+std::atomic<s64> last_input_ns{0};
+} // namespace
+
+s64 Now() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool On() {
+    static const bool on = EmulatorSettingsImpl::Flag("BB_FRAME_STATS", false);
+    return on;
+}
+
+void NoteInput() {
+    if (On()) {
+        last_input_ns.store(Now(), std::memory_order_relaxed);
+    }
+}
+
+s64 LastInput() {
+    return last_input_ns.load(std::memory_order_relaxed);
+}
+
+void Add(const FlipTimes& t, s64 taken, s64 begin, s64 end) {
+    const auto ms = [](s64 from, s64 to) { return float(double(to - from) / 1e6); };
+    const Sample sample{ms(t.game, t.flip),   ms(t.flip, t.queued), ms(t.queued, taken),
+                        ms(taken, begin),     ms(begin, end),       ms(t.game, end),
+                        t.input != 0 ? ms(t.input, end) : -1.0f};
+    auto& w = Samples();
+    std::scoped_lock lock{w.mutex};
+    if (w.samples.size() < 4096) {
+        w.samples.push_back(sample);
+    }
+}
+
+void Report() {
+    std::vector<Sample> window;
+    {
+        auto& w = Samples();
+        std::scoped_lock lock{w.mutex};
+        window.swap(w.samples);
+    }
+    if (window.empty()) {
+        return;
+    }
+    struct Spread {
+        float median = 0, worst = 0;
+    };
+    const auto spread = [&](float Sample::*field) {
+        std::vector<float> values;
+        values.reserve(window.size());
+        for (const Sample& s : window) {
+            if (s.*field >= 0) {
+                values.push_back(s.*field);
+            }
+        }
+        Spread out;
+        if (!values.empty()) {
+            std::nth_element(values.begin(), values.begin() + values.size() / 2, values.end());
+            out.median = values[values.size() / 2];
+            out.worst = *std::max_element(values.begin(), values.end());
+        }
+        return out;
+    };
+    const Spread total = spread(&Sample::total), commands = spread(&Sample::commands),
+                 prepare = spread(&Sample::prepare), pacing = spread(&Sample::pacing),
+                 swap = spread(&Sample::swap), present = spread(&Sample::present),
+                 input = spread(&Sample::input);
+    std::printf("Present: the game's flip to the end of the present call %.1f ms median (worst %.1f): "
+                "GPU command thread to the flip %.1f (%.1f), frame prepared %.1f (%.1f), held by the "
+                "frame limit or vblank %.1f (%.1f), swap thread %.1f (%.1f), present call %.1f "
+                "(%.1f); the newest pad read before the flip to the end of its present %.1f ms "
+                "(worst %.1f), %zu frames\n",
+                total.median, total.worst, commands.median, commands.worst, prepare.median,
+                prepare.worst, pacing.median, pacing.worst, swap.median, swap.worst, present.median,
+                present.worst, input.median, input.worst, window.size());
+}
+} // namespace PresentTimes
+
+FlipTimes VideoOutDriver::FlipSubmitted() {
+    if (!PresentTimes::On()) {
+        return {};
+    }
+    return {.game = PresentTimes::Now(), .input = PresentTimes::LastInput()};
+}
+
+/// 0.4.7: the minute's report (LogRam, LogLoad and the flush) runs on a thread of its own,
+/// bb:Report. On the flip thread it made the worst frame of its minute: in three 0.4.6 logs the 5 s
+/// holding the report had a worst frame of 15-17 ms against 7.5-10 ms without it (the design
+/// audit's S4). The flip thread hands over the minute's flip counts and goes on; everything the
+/// report reads is an atomic count, a lock-guarded table or a system query.
+namespace {
+struct Minute {
+    double seconds = 0.0, worst_ms = 0.0;
+    u64 flips = 0, slow = 0;
+};
+struct MinuteReport {
+    std::mutex mutex;
+    std::condition_variable wake;
+    bool due = false;
+    Minute minute;
+};
+
+/// Never destroyed: the report's thread may still be waiting on it when the process exits.
+MinuteReport& Report() {
+    static auto* const report = new MinuteReport;
+    return *report;
+}
+
+void ReportLoop() {
+    Common::SetCurrentThreadName("bb:Report");
+    auto& report = Report();
+    for (;;) {
+        Minute minute;
+        {
+            std::unique_lock lock{report.mutex};
+            report.wake.wait(lock, [&] { return report.due; });
+            report.due = false;
+            minute = report.minute;
+        }
+        LogRam();
+        LogLoad(minute.seconds, minute.flips, minute.worst_ms, minute.slow);
+        std::fflush(stdout);
+    }
+}
+
+void PostMinuteReport(double seconds, u64 flips, double worst_ms, u64 slow) {
+    static std::once_flag started;
+    std::call_once(started, [] { std::thread(ReportLoop).detach(); });
+    auto& report = Report();
+    {
+        std::scoped_lock lock{report.mutex};
+        report.due = true;
+        report.minute = {seconds, worst_ms, flips, slow};
+    }
+    report.wake.notify_one();
+}
+} // namespace
+
 void VideoOutDriver::Flip(const Request& req) {
     BbFreeze::NoteFlip();
     BbTimeline::Note(BbTimeline::FlipTaken, u64(std::max(req.index, -1) + 1));
     // Update HDR status before presenting, then present the frame (bbport: on the swap thread).
-    RunPresenter([this, frame = req.frame, hdr = req.port->is_hdr] {
+    const s64 taken_ns = req.times.game != 0 ? PresentTimes::Now() : 0;
+    RunPresenter([this, frame = req.frame, hdr = req.port->is_hdr, times = req.times, taken_ns] {
         BbTimeline::Note(BbTimeline::PresentBegin);
+        const s64 begin_ns = taken_ns != 0 ? PresentTimes::Now() : 0;
         presenter->SetHDR(hdr);
         presenter->Present(frame);
         BbTimeline::Note(BbTimeline::PresentEnd);
+        if (taken_ns != 0) {
+            PresentTimes::Add(times, taken_ns, begin_ns, PresentTimes::Now());
+        }
     });
     Vulkan::FrameCapture::OnFlip(req.index >= 0 ? req.port->buffer_slots[req.index].address_left
                                                 : 0);
@@ -627,10 +790,8 @@ void VideoOutDriver::Flip(const Request& req) {
         load_worst_ms = std::max(load_worst_ms, flip_ms);
         if (const auto now = flip_time; now >= next_ram) {
             next_ram = now + std::chrono::seconds(60);
-            LogRam();
-            LogLoad(std::chrono::duration<double>(now - load_start).count(), load_flips,
-                    load_worst_ms, load_slow);
-            std::fflush(stdout);
+            PostMinuteReport(std::chrono::duration<double>(now - load_start).count(), load_flips,
+                             load_worst_ms, load_slow);
             load_start = now;
             load_flips = load_slow = 0;
             load_worst_ms = 0.0;
@@ -1097,6 +1258,7 @@ void VideoOutDriver::Flip(const Request& req) {
                             median, std::sqrt(std::max(0.0, sq / intervals.size() - mean * mean)),
                             sorted[std::min(sorted.size() - 1, sorted.size() * 99 / 100)], spikes);
             }
+            PresentTimes::Report(); // 0.4.7: each flip's way to the screen
             intervals.clear();
             window_start = now;
             frames = 0;
@@ -1162,7 +1324,10 @@ void VideoOutDriver::DrawLastFrame() {
 }
 
 bool VideoOutDriver::SubmitFlip(VideoOutPort* port, s32 index, s64 flip_arg,
-                                bool is_eop /*= false*/) {
+                                bool is_eop /*= false*/, FlipTimes times /*= {}*/) {
+    if (times.game == 0) {
+        times = FlipSubmitted(); // a flip of its own: the game submits it now
+    }
     {
         std::unique_lock lock{port->port_mutex};
         if (index != -1 && port->flip_status.flip_pending_num > 16) {
@@ -1189,15 +1354,20 @@ bool VideoOutDriver::SubmitFlip(VideoOutPort* port, s32 index, s64 flip_arg,
 
     if (!is_eop) {
         // Non EOP flips can arrive from any thread so ask GPU thread to perform them
-        liverpool->SendCommand([=, this]() { SubmitFlipInternal(port, index, flip_arg, is_eop); });
+        liverpool->SendCommand(
+            [=, this]() { SubmitFlipInternal(port, index, flip_arg, is_eop, times); });
     } else {
-        SubmitFlipInternal(port, index, flip_arg, is_eop);
+        SubmitFlipInternal(port, index, flip_arg, is_eop, times);
     }
 
     return true;
 }
 
-void VideoOutDriver::SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop) {
+void VideoOutDriver::SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop,
+                                        FlipTimes times) {
+    if (times.game != 0) {
+        times.flip = PresentTimes::Now();
+    }
     Vulkan::Frame* frame;
     if (index == -1) {
         frame = presenter->PrepareBlankFrame(false);
@@ -1210,12 +1380,16 @@ void VideoOutDriver::SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_
 
     {
         std::scoped_lock lock{mutex};
+        if (times.game != 0) {
+            times.queued = PresentTimes::Now();
+        }
         requests.push({
             .frame = frame,
             .port = port,
             .flip_arg = flip_arg,
             .index = index,
             .eop = is_eop,
+            .times = times,
         });
     }
     request_cv.notify_one();
@@ -1320,8 +1494,15 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
         // Flips are timed exactly (a spin of at most an eighth of the vblank period). Ticks only
         // spin without a frame limit: with one they just count time, and a spin before each of
         // 480 ticks a second took a core from the game's threads on 6-8 core CPUs.
+        // 0.4.7: and without a frame limit only while the game's flip rate takes flips on ticks.
+        // With flip rate 0 flips are taken as they come (the loop below), and nothing else reads
+        // the ticks' timing: the game waits on no vblank (it imports no vblank function, only the
+        // flip ones). The spin before each of 480 ticks a second cost "pacing 1 thread 0.31
+        // cores" uncapped (the design audit's S5); without it a tick comes at the timer's
+        // accuracy, under a millisecond late.
         const auto max_spin = std::min<std::chrono::nanoseconds>(std::chrono::microseconds(1500),
                                                                  vblank_period / 8);
+        const auto ticks_exact = [&] { return !frame_limit && main_port.flip_rate != 0; };
         // Flips locked to the display's vblanks (PrecisePacing::VblankPacing; off unless
         // BB_VBLANK_PACING=1): on a fixed refresh display whose refresh is a whole number N of frame
         // limits (60 FPS on 60, 120, 180 or 240 Hz), the flip period is N measured refreshes and
@@ -1389,7 +1570,7 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
 
             if (DebugState.IsGuestThreadsPaused()) {
                 DrawLastFrame();
-                PrecisePacing::WaitUntil(tick_deadline, !frame_limit, max_spin);
+                PrecisePacing::WaitUntil(tick_deadline, ticks_exact(), max_spin);
                 ticks.Tick(Clock::now());
                 continue;
             }
@@ -1411,10 +1592,12 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
             signal_vblank();
 
             // Until the next tick: flips as they arrive (a flip rate asks for flips on ticks).
+            const bool tick_exact = ticks_exact();
+            const auto tick_spin = tick_exact ? max_spin : std::chrono::nanoseconds(0);
             while (main_port.flip_rate == 0 && !token.stop_requested()) {
                 {
                     std::unique_lock lk{mutex};
-                    if (!request_cv.wait_until(lk, tick_deadline - max_spin,
+                    if (!request_cv.wait_until(lk, tick_deadline - tick_spin,
                                                [this] { return !requests.empty(); })) {
                         break;
                     }
@@ -1427,7 +1610,7 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
                     take_flip(request, Clock::now());
                 }
             }
-            PrecisePacing::WaitUntil(tick_deadline, !frame_limit, max_spin);
+            PrecisePacing::WaitUntil(tick_deadline, tick_exact, max_spin);
             ticks.Tick(Clock::now());
         }
         return;
@@ -1504,3 +1687,8 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
 }
 
 } // namespace Libraries::VideoOut
+
+/// 0.4.7 (gpu/bbgpu.h): the runtime read the pad for the game (scePadRead, scePadReadState).
+extern "C" void bbgpu_note_input(void) {
+    Libraries::VideoOut::PresentTimes::NoteInput();
+}

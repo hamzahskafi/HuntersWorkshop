@@ -145,7 +145,20 @@ s32 PS4_SYSV_ABI sceVideoOutRegisterBuffers(s32 handle, s32 startIndex, void* co
 
 s32 PS4_SYSV_ABI sceVideoOutSetFlipRate(s32 handle, s32 rate) {
     LOG_TRACE(Lib_VideoOut, "called");
-    driver->GetPort(handle)->flip_rate = rate;
+    auto* port = driver->GetPort(handle);
+    if (!port) {
+        return ORBIS_VIDEO_OUT_ERROR_INVALID_HANDLE;
+    }
+    // 0.4.7: the game's flip rate, logged at its first call and when it changes (16 lines at most):
+    // with one (above 0) its flips are taken on vblank ticks, and without a frame limit those ticks
+    // are timed exactly (driver.cpp).
+    static std::atomic<bool> logged{false};
+    static std::atomic<u32> lines{0};
+    if ((!logged.exchange(true) || port->flip_rate != rate) && lines.fetch_add(1) < 16) {
+        std::printf("VideoOut: the game's flip rate %d (%s)\n", rate,
+                    rate == 0 ? "flips as they come" : "flips on vblank ticks");
+    }
+    port->flip_rate = rate;
     return ORBIS_OK;
 }
 
@@ -353,6 +366,8 @@ s32 sceVideoOutSubmitEopFlip(s32 handle, u32 buf_id, u32 mode, s64 flip_arg, voi
         return ORBIS_VIDEO_OUT_ERROR_INVALID_HANDLE;
     }
 
+    // 0.4.7: the game submits this flip now, with its last command buffers (BB_FRAME_STATS).
+    const auto times = VideoOutDriver::FlipSubmitted();
     Platform::IrqC::Instance()->RegisterOnce(
         Platform::InterruptId::GfxFlip, [=](Platform::InterruptId irq) {
             ASSERT_MSG(irq == Platform::InterruptId::GfxFlip, "An unexpected IRQ occured");
@@ -377,7 +392,7 @@ s32 sceVideoOutSubmitEopFlip(s32 handle, u32 buf_id, u32 mode, s64 flip_arg, voi
                     }
                 }
             }
-            const auto result = driver->SubmitFlip(port, buf_id, flip_arg, true);
+            const auto result = driver->SubmitFlip(port, buf_id, flip_arg, true, times);
             ASSERT_MSG(result, "EOP flip submission failed");
         });
 

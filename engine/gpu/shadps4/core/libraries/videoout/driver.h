@@ -88,6 +88,15 @@ struct ServiceThreadParams {
     u64 affinity;
 };
 
+/// 0.4.7: a flip's way to the screen, steady-clock nanoseconds, for the frame statistics'
+/// "Present:" line (BB_FRAME_STATS=1; all 0 without it).
+struct FlipTimes {
+    s64 game = 0;   ///< the game submitted the flip (with its last command buffers, or alone)
+    s64 input = 0;  ///< the newest pad read before that (0: none yet)
+    s64 flip = 0;   ///< the GPU command thread reached the flip
+    s64 queued = 0; ///< the frame was prepared and queued for the flip thread
+};
+
 class VideoOutDriver {
 public:
     VideoOutDriver(u32 width, u32 height);
@@ -104,7 +113,11 @@ public:
     int ChangeBufferAttribute(VideoOutPort* port, s32 bufferIndex,
                               const BufferAttribute* attribute);
 
-    bool SubmitFlip(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop = false);
+    /// The game's flip now and the newest pad read, with the frame statistics on; else all 0.
+    static FlipTimes FlipSubmitted();
+
+    bool SubmitFlip(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop = false,
+                    FlipTimes times = {});
 
 private:
     struct Request {
@@ -113,6 +126,7 @@ private:
         s64 flip_arg;
         s32 index;
         bool eop;
+        FlipTimes times;
 
         operator bool() const noexcept {
             return frame != nullptr;
@@ -122,7 +136,8 @@ private:
     void Flip(const Request& req);
     void DrawBlankFrame(); // Video port out not open
     void DrawLastFrame();  // Used when there is no flip request
-    void SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop = false);
+    void SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop,
+                            FlipTimes times);
     void PresentThread(std::stop_token token);
     /// bbport: runs presenter work (acquire, blit, vkQueuePresent) off the vblank thread, in
     /// order. Acquire and present block while the GPU is the bottleneck (much longer on NVIDIA);

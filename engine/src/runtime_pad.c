@@ -722,6 +722,7 @@ static ABI int32_t pad_read_state(int32_t handle, PadData *data) {
     host_lock(&lock);
     sample(data); ++reads;
     host_unlock(&lock);
+    bbgpu_note_input();
     return 0;
 }
 /* Buffered read: the port samples once per call, so one entry is returned. */

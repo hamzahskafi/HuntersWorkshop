@@ -95,7 +95,7 @@ threads' CPU-set steering and the runtime's audio priority are the roles' under 
 | **Assist** | Work ahead that the chain uses only if it is done in time | `bb:DrawPrep*`, `bb:DrawScan` (draw preparation) | - |
 | **Background** | Work ahead that nobody waits for this frame; a frame that needs it raises it | `bb:PipelineBurst*`, `shadPS4:PipelineCacheIO`, `bb:Prefetch` (the runtime's file read thread) | - |
 | **Audio** | Periodic, short, deadline-driven | - | FMOD's threads (the game's PS4 priorities 256-300) |
-| **Service** | Everything with its own pace | `bb:window`, `bb:kernel_service`, network, the watch threads, the sampler, video playback threads | - |
+| **Service** | Everything with its own pace | `bb:window`, `bb:kernel_service`, network, the watch threads, the sampler, video playback threads, `bb:Report` (the minute's report, 0.4.7) | - |
 
 The game's threads get their role from their PS4 priority when the runtime names them (at their start
 and at `thread_rename`, `thread_set_prio`): FMOD's (256-300) are Audio, every other is Frame, which is

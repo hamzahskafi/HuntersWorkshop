@@ -65,6 +65,7 @@ constexpr Entry kEngine[] = {
     {"bb:HitchWatch", Role::Service},
     {"bb:FreezeWatch", Role::Service},
     {"bb:FirstFrameWatch", Role::Service},
+    {"bb:Report", Role::Service},                 // the minute's report (driver.cpp)
     {"shadPS4:Av", Role::Service},                // video playback
 };
 /// The chain's busy threads (stage A and B, three recorders, signals, swap): the fastest class of

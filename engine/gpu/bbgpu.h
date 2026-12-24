@@ -35,6 +35,9 @@ int bbgpu_text_input_begin(const char *initial_utf8, const char *prompt_utf8);
 int bbgpu_text_input_poll(char *out_utf8, uint64_t size);
 /* 1 while the in-game settings menu is open: the game's pad input is held neutral. */
 int bbgpu_overlay_captures_input(void);
+/* 0.4.7 (videoout/driver.cpp): the runtime read the pad for the game; with BB_FRAME_STATS=1 the
+ * frame statistics' Present: line measures from the newest read before a flip to its present. */
+void bbgpu_note_input(void);
 /* Patches the loaded image before the game runs (image still writable): libGnm entry hooks. */
 void bbgpu_patch_image(unsigned char *image, uint64_t size);
 /* BB_TIMELINE: a guest thread's wait in the runtime ended (kind 0 condition variable, 1 mutex,
