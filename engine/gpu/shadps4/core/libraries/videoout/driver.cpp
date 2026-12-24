@@ -746,17 +746,27 @@ void VideoOutDriver::Flip(const Request& req) {
     BbFreeze::NoteFlip();
     BbTimeline::Note(BbTimeline::FlipTaken, u64(std::max(req.index, -1) + 1));
     // Update HDR status before presenting, then present the frame (bbport: on the swap thread).
-    const s64 taken_ns = req.times.game != 0 ? PresentTimes::Now() : 0;
-    RunPresenter([this, frame = req.frame, hdr = req.port->is_hdr, times = req.times, taken_ns] {
-        BbTimeline::Note(BbTimeline::PresentBegin);
-        const s64 begin_ns = taken_ns != 0 ? PresentTimes::Now() : 0;
-        presenter->SetHDR(hdr);
-        presenter->Present(frame);
-        BbTimeline::Note(BbTimeline::PresentEnd);
-        if (taken_ns != 0) {
+    if (req.times.game == 0) {
+        RunPresenter([this, frame = req.frame, hdr = req.port->is_hdr] {
+            BbTimeline::Note(BbTimeline::PresentBegin);
+            presenter->SetHDR(hdr);
+            presenter->Present(frame);
+            BbTimeline::Note(BbTimeline::PresentEnd);
+        });
+    } else {
+        // 0.4.7, the frame statistics' Present: line: the present's start and end too. A job of its
+        // own, so the plain one above stays within std::function's inline storage (libc++: 24
+        // bytes; with the times it took a heap allocation every flip, the builder's review).
+        RunPresenter([this, frame = req.frame, hdr = req.port->is_hdr, times = req.times,
+                      taken_ns = PresentTimes::Now()] {
+            BbTimeline::Note(BbTimeline::PresentBegin);
+            const s64 begin_ns = PresentTimes::Now();
+            presenter->SetHDR(hdr);
+            presenter->Present(frame);
+            BbTimeline::Note(BbTimeline::PresentEnd);
             PresentTimes::Add(times, taken_ns, begin_ns, PresentTimes::Now());
-        }
-    });
+        });
+    }
     Vulkan::FrameCapture::OnFlip(req.index >= 0 ? req.port->buffer_slots[req.index].address_left
                                                 : 0);
 
