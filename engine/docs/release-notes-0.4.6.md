@@ -192,7 +192,6 @@ The tester's call on beta 4's logs: one beta with the whole design and the loggi
   game destroyed, when it has the same shape and the GPU is done with it, instead of allocating
   another (about 4 ms a rebuild). VRAM no longer holds the old set beside the new one for 3 seconds.
   A target re-made over the same memory still keeps its old image first (beta 7).
-  `BB_TARGET_POOL=0` turns this off.
 - **Safe mode turns both off.**
 - **For the next step (off by default):** `BB_WATCH_GAME_TEXTURES=0` stops write-protecting the
   pages of the game's textures. That covers textures made with their data, targets, and YEBIS's
@@ -216,7 +215,7 @@ The tester's call on beta 4's logs: one beta with the whole design and the loggi
   what they wrote, never started empty.
 - **The log** counts those calls, names the game code behind the few CPU writes to textures loaded
   with their data, and tells apart the GPU's writes to a new target's memory from before the game
-  made it (`BB_TAKE_EARLIER_WRITES=0` leaves those out, for testing).
+  made it.
 
 ## Textures follow the game's create calls (beta 10)
 
@@ -228,8 +227,7 @@ The tester's call on beta 4's logs: one beta with the whole design and the loggi
   only partly overlaps the new texture and is still in use keeps what the GPU drew (beta 8's rule).
 - **Textures the game loads with their data are no longer write-protected either.** Their CPU
   writes are that create call's copy and the game's file loads, both told without page faults.
-  `BB_WATCH_GAME_TEXTURES=1` in Extra variables watches everything as before (safe mode does);
-  `BB_WATCH_GAME_TEXTURES=targets` is beta 9's choice.
+  `BB_WATCH_GAME_TEXTURES=1` in Extra variables watches everything as before (safe mode does).
 - **Measured before the next step acts:** how often the game makes a texture over one still alive,
   and where the next beta's rule (an image belongs to its texture) would decide differently from
   today's rules, in one log line a minute. Nothing changes in what is drawn from these counts.
@@ -266,8 +264,7 @@ The tester's call on beta 4's logs: one beta with the whole design and the loggi
 - **Fence labels reach the GPU's copy of their memory.** A label the engine writes for the game (the
   GPU saying it finished some work) went into the game's memory only; if the GPU kept a copy of that
   memory as a buffer, the copy kept the old value. Such a page is now uploaded again before the GPU
-  next reads it, and the log counts how often that happens. `BB_LABEL_CHECK=0` in Extra variables
-  turns it off.
+  next reads it, and the log counts how often that happens.
 - **The log says more about loads and write faults:** each `Loading:` line names the maps the game
   opened during it; each write fault is counted by what was watching its page; frames over 25 ms in
   the 2 seconds after a loading screen get the long-frame breakdown that frames over 40 ms always had.
@@ -353,15 +350,13 @@ near one stopped the game's thread for a moment while the engine checked it. Now
   copies in; the pool's bookkeeping beside those blocks was caught dozens of times in the minute after
   each area load. Because those textures and blocks were watched, every one of those writes was caught
   and checked. Nothing in YEBIS's memory pool is watched now: YEBIS only ever writes memory it has just
-  taken from the pool, and taking it tells the engine. `BB_WATCH_YEBIS=1` in Extra variables watches
-  them as before.
+  taken from the pool, and taking it tells the engine.
 - **The UI's texture planes** (Scaleform's) are no longer watched either: Scaleform tells the engine
-  when it has finished writing one. `BB_WATCH_SCALEFORM=1` watches them as before.
+  when it has finished writing one.
 - **The engine's own copies tell the textures they land in.** When the engine carries out one of the
   game's GPU copies or fills by writing memory directly, it now tells the textures it no longer
   watches that their contents changed, as it already told its buffers. Before, such a texture kept
-  its old contents until the safety net below noticed, seconds later. `BB_DMA_TELLS_TEXTURES=0` in
-  Extra variables turns it off.
+  its old contents until the safety net below noticed, seconds later.
 - **A safety net:** once a second the engine checks a slice of the textures it no longer watches
   (about 2 MB a second for YEBIS's and the UI's, which takes seconds to go round them, and as much
   again for the game's own). If one changed without the game's calls saying so, and still nothing has
@@ -496,8 +491,11 @@ priority on to the thread holding the lock.
 
 - **Safe mode** (the run after a crash) now also turns off beta 18's thread roles and handoffs
   (`BB_THREAD_ROLES=0`, `BB_RUNTIME_SYNC=0`), so a crash in them can be told apart from the rest.
-- **The measurement switches of betas 19 to 21 are gone**, along with the code paths they kept: what
-  they turned off stays on. Kept: `BB_THREAD_ROLES`, `BB_RUNTIME_SYNC`, `BB_TEST_CPUS`,
+- **The switches that only brought back older behaviour are gone**, along with the code paths they
+  kept: what they turned off stays on. From betas 7 to 16: `BB_COPY_HOLD`, `BB_COPY_MERGE`,
+  `BB_TAKE_EARLIER_WRITES`, `BB_LABEL_CHECK`, `BB_CPU_SETS`, `BB_WATCH_YEBIS`, `BB_WATCH_SCALEFORM`,
+  `BB_DMA_TELLS_TEXTURES`, `BB_SHARPEN_FSR_OWN` (with AMD FSR's own sharpening), `BB_TARGET_POOL`
+  and `BB_WATCH_GAME_TEXTURES=targets`; then the measurement switches of betas 19 to 21. Kept: `BB_THREAD_ROLES`, `BB_RUNTIME_SYNC`, `BB_TEST_CPUS`,
   `BB_GPU_THREAD_PRIORITY`, `BB_BREADCRUMBS` and `BB_TEXTURE_NET`.
 - **Research taken out:** the 1080p picture's brightness count (a small GPU pass once a second, beta 16)
   and the fence timing of engine id 139.
@@ -510,6 +508,31 @@ priority on to the thread holding the lock.
   in every frame. It now finds them all, and the catalog gained 64 programs. Merging a player's own
   cache into a catalog no longer fails either.
 - The shader cache is rebuilt once on the first start (its identity changed).
+
+## OptiScaler works on any graphics card
+
+- **The engine's DLSS goes through OptiScaler on any card.** With OptiScaler installed (as
+  `dxgi.dll` or `winmm.dll` beside the game), the engine hands it the game's DLSS inputs on AMD and
+  Intel too, so OptiScaler's own upscalers (FSR 4, XeSS, or NVIDIA's DLSS through d4r on a Radeon)
+  get them. Before, DLSS never started on AMD, so OptiScaler got nothing.
+- **OptiScaler's compatibility mode is always on while it's loaded:** one lock for its calls and
+  every queue, the graphics device made on a thread of its own, one submit thread while its frame
+  generation is set. The switch for it in the menu and the launcher is gone; the in-game menu still
+  says OptiScaler is loaded, its version, and that the mode is on.
+- **The in-game menu opens on F1** (or L3 + R3). Insert is OptiScaler's menu key, End its frame
+  generation's, Home ReShade's. A saved "Insert only" becomes "F1 only".
+- **The engine's helper programs** (the splash, the shader lab, the GPU check) are in
+  `engine\out\tools`, so a DLL put beside the game loads into the game alone.
+- **The engine runs in its own folder** (`engine\out`), as a game does, so OptiScaler finds the
+  files its settings name (d4r's `nvngx.dll`, for one). That made DLSS through d4r work on the
+  tester's RX 9070 XT; its first frame takes about a second while DLSS is made.
+- **The log** gives the graphics card's identity, says when OptiScaler disguises it, and reads
+  OptiScaler's settings in one place (its Vulkan upscaler, DLSS inputs, disguise, frame generation).
+
+**The crash report** (the release candidate): OptiScaler's frame generation is named as not
+supported yet (it pointed at a launcher setting that does not exist), and a missing DLL
+(`0xC0000135`) is named as such, in every language. The crash dump is written beside
+`logs\last_session.log`, whatever the folder's name.
 
 ## Sharpening: one meaning, off by default (beta 16)
 
@@ -539,9 +562,6 @@ mask, by FSR's own answer (FSR 4.1.2 does not), instead of "FSR 4 may".
   finds newly uncovered areas and how much it trusts its history. AMD FSR only; turning it on or off
   restarts FSR in the background for a moment; not saved. `BB_AMD_FSR_DEBUG=1` in Extra variables turns
   on AMD's own checks of what the engine gives FSR (any finding in the log).
-
-- **Sharpening for comparison** (beta 16): `BB_SHARPEN_FSR_OWN=1` in Extra variables has FSR sharpen
-  with its own sharpening instead, at the same percentage, for side-by-side comparisons.
 
 - **For the sharpening** (beta 16): a line says how strong the sharpening is and where it runs, once a
   change has held for a second.
